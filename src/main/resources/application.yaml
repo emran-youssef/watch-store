@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: watch-store
+  profiles:
+    # Used when no profile is set explicitly (IDE runs, docker compose). Prod must set SPRING_PROFILES_ACTIVE=prod.
+    default: dev
+  jpa:
+    # Flyway is the only schema authority; Hibernate only checks the mapping against it
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
