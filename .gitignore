@@ -34,3 +34,7 @@ build/
 
 ### Local secrets ###
 .env
+
+### Local planning docs (not published) ###
+BACKEND_IMPLEMENTATION_PLAN.md
+CLAUDE.md
