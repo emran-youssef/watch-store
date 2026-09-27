@@ -74,13 +74,14 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
-			<!-- Manual Flyway commands (info/validate/migrate/repair). Connection is supplied at run time,
-			     e.g. -Dflyway.url=... -Dflyway.user=... -Dflyway.password=... or FLYWAY_URL/FLYWAY_USER/FLYWAY_PASSWORD. -->
 			<plugin>
 				<groupId>org.flywaydb</groupId>
 				<artifactId>flyway-maven-plugin</artifactId>
-				<version>${flyway.version}</version>
+				<version>12.4.0</version>
 				<configuration>
+					<url>jdbc:mysql://localhost:3307/watch_store</url>
+					<user>eyatrooz</user>
+					<password>0000</password>
 					<locations>
 						<location>filesystem:src/main/resources/db/migration</location>
 					</locations>
@@ -90,12 +91,12 @@
 					<dependency>
 						<groupId>org.flywaydb</groupId>
 						<artifactId>flyway-mysql</artifactId>
-						<version>${flyway.version}</version>
+						<version>12.4.0</version>
 					</dependency>
 					<dependency>
 						<groupId>com.mysql</groupId>
 						<artifactId>mysql-connector-j</artifactId>
-						<version>${mysql.version}</version>
+						<version>9.7.0</version>
 					</dependency>
 				</dependencies>
 			</plugin>
