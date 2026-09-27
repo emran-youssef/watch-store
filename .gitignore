@@ -38,3 +38,4 @@ build/
 ### Local planning docs (not published) ###
 BACKEND_IMPLEMENTATION_PLAN.md
 CLAUDE.md
+FRONTEND_IMPLEMENTATION_PLAN.md
