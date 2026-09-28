@@ -51,6 +51,12 @@ public class User {
 		this.password = password;
 	}
 
+	public static User registerCustomer(String email, String password) {
+		User user = new User(email, password);
+		user.role = Role.CUSTOMER;
+		return user;
+	}
+
 	@PrePersist
 	void onCreate() {
 		createdAt = Instant.now();
