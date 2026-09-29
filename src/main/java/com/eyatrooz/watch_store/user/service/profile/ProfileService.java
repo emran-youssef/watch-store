@@ -1,0 +1,37 @@
+package com.eyatrooz.watch_store.user.service.profile;
+
+import com.eyatrooz.watch_store.common.error.ErrorType;
+import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.user.dto.profile.ProfileRequest;
+import com.eyatrooz.watch_store.user.dto.profile.ProfileResponse;
+import com.eyatrooz.watch_store.user.entity.Profile;
+import com.eyatrooz.watch_store.user.repository.ProfileRepository;
+import com.eyatrooz.watch_store.user.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class ProfileService {
+
+    private final UserRepository userRepository;
+    private final ProfileRepository profileRepository;
+
+    @Transactional
+    public ProfileResponse create(Long userId, ProfileRequest request){
+        if(profileRepository.existsById(userId))
+            throw new ApiException(ErrorType.PROFILE_ALREADY_EXISTS, "Your profile is already set up");
+
+        var user = userRepository.findById(userId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find your account!"));
+
+        var profile = Profile.create(user, request.firstName().trim(), request.lastName().trim(), request.phone());
+        profileRepository.save(profile);
+
+        return ProfileResponse.from(profile);
+    }
+
+
+
+}

@@ -44,10 +44,14 @@ public class Profile {
 	@Column(name = "profile_image_url", length = 512)
 	private String profileImageUrl;
 
-	public Profile(User user, String firstName, String lastName, String phone) {
+	private Profile(User user, String firstName, String lastName, String phone) {
 		this.user = user;
 		this.firstName = firstName;
 		this.lastName = lastName;
 		this.phone = phone;
 	}
+
+    public static Profile create(User user, String firstName, String lastName, String phone){
+        return new Profile(user, firstName, lastName, phone);
+    }
 }
