@@ -1,5 +1,6 @@
-package com.eyatrooz.watch_store.common.error;
+package com.eyatrooz.watch_store.common.error.exception;
 
+import com.eyatrooz.watch_store.common.error.ErrorType;
 import lombok.Getter;
 
 @Getter

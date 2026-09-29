@@ -1,10 +1,10 @@
-package com.eyatrooz.watch_store.user.service;
+package com.eyatrooz.watch_store.user.service.auth;
 
-import com.eyatrooz.watch_store.common.error.ApiException;
+import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.common.error.ErrorType;
-import com.eyatrooz.watch_store.user.dto.LoginRequest;
-import com.eyatrooz.watch_store.user.dto.RegisterRequest;
-import com.eyatrooz.watch_store.user.dto.UserSummary;
+import com.eyatrooz.watch_store.user.dto.auth.LoginRequest;
+import com.eyatrooz.watch_store.user.dto.auth.RegisterRequest;
+import com.eyatrooz.watch_store.user.dto.auth.UserSummary;
 import com.eyatrooz.watch_store.user.entity.User;
 import com.eyatrooz.watch_store.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;

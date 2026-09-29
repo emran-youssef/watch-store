@@ -1,5 +1,8 @@
-package com.eyatrooz.watch_store.common.error;
+package com.eyatrooz.watch_store.common.error.handler;
 
+import com.eyatrooz.watch_store.common.error.ErrorType;
+import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.common.error.response.ErrorResponse;
 import lombok.extern.slf4j.Slf4j;
 
 import jakarta.servlet.http.HttpServletRequest;

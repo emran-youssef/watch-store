@@ -1,11 +1,11 @@
-package com.eyatrooz.watch_store.common.validation;
+package com.eyatrooz.watch_store.common.validation.password;
 
 import java.util.regex.Pattern;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
-public class PasswordValidator implements ConstraintValidator<ValidPassword, String> {
+public class PasswordValidator implements ConstraintValidator<Password, String> {
 
 	private static final int MIN_LENGTH = 8;
 	private static final int MAX_LENGTH = 64;

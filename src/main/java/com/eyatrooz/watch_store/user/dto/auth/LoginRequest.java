@@ -1,4 +1,4 @@
-package com.eyatrooz.watch_store.user.dto;
+package com.eyatrooz.watch_store.user.dto.auth;
 
 
 import jakarta.validation.constraints.NotBlank;

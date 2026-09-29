@@ -1,9 +1,9 @@
-package com.eyatrooz.watch_store.user.controller;
+package com.eyatrooz.watch_store.user.controller.auth;
 
-import com.eyatrooz.watch_store.user.dto.LoginRequest;
-import com.eyatrooz.watch_store.user.dto.RegisterRequest;
-import com.eyatrooz.watch_store.user.dto.UserSummary;
-import com.eyatrooz.watch_store.user.service.AuthService;
+import com.eyatrooz.watch_store.user.dto.auth.LoginRequest;
+import com.eyatrooz.watch_store.user.dto.auth.RegisterRequest;
+import com.eyatrooz.watch_store.user.dto.auth.UserSummary;
+import com.eyatrooz.watch_store.user.service.auth.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

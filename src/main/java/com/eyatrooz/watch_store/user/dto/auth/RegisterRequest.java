@@ -1,13 +1,13 @@
-package com.eyatrooz.watch_store.user.dto;
+package com.eyatrooz.watch_store.user.dto.auth;
 
-import com.eyatrooz.watch_store.common.validation.ValidPassword;
+import com.eyatrooz.watch_store.common.validation.password.Password;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
 
-        @ValidPassword
+        @Password
         String password,
 
         @Email(message = "Please enter a valid email address")

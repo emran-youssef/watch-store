@@ -1,4 +1,6 @@
-package com.eyatrooz.watch_store.common.error;
+package com.eyatrooz.watch_store.common.error.response;
+
+import com.eyatrooz.watch_store.common.error.ErrorType;
 
 import java.time.Instant;
 import java.util.List;
