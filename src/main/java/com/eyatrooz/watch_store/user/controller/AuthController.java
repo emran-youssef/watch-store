@@ -1,5 +1,6 @@
 package com.eyatrooz.watch_store.user.controller;
 
+import com.eyatrooz.watch_store.user.dto.LoginRequest;
 import com.eyatrooz.watch_store.user.dto.RegisterRequest;
 import com.eyatrooz.watch_store.user.dto.UserSummary;
 import com.eyatrooz.watch_store.user.service.AuthService;
@@ -22,6 +23,11 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<UserSummary> register(@Valid @RequestBody RegisterRequest request){
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<UserSummary> login(@Valid @RequestBody LoginRequest request){
+        return ResponseEntity.ok(authService.login(request));
     }
 
 }

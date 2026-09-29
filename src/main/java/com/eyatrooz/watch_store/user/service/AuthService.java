@@ -2,6 +2,7 @@ package com.eyatrooz.watch_store.user.service;
 
 import com.eyatrooz.watch_store.common.error.ApiException;
 import com.eyatrooz.watch_store.common.error.ErrorType;
+import com.eyatrooz.watch_store.user.dto.LoginRequest;
 import com.eyatrooz.watch_store.user.dto.RegisterRequest;
 import com.eyatrooz.watch_store.user.dto.UserSummary;
 import com.eyatrooz.watch_store.user.entity.User;
@@ -29,6 +30,17 @@ public class AuthService {
         var savedUser = userRepository.save(newUser);
 
         return UserSummary.from(savedUser);
+    }
+
+    @Transactional(readOnly = true)
+    public UserSummary login(LoginRequest request){
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+
+        var user = userRepository.findByEmail(email)
+                .filter(u->u.getPassword().equals(request.password()))
+                .orElseThrow(()-> new ApiException(ErrorType.INVALID_CREDENTIALS, "Invalid email or password"));
+
+        return UserSummary.from(user);
     }
 
 }
