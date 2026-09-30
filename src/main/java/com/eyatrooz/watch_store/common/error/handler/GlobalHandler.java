@@ -24,11 +24,11 @@ public class GlobalHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request){
         List<ErrorResponse.FieldErrorItem> fieldErrors = ex.getBindingResult().getFieldErrors()
-                .stream()
-                .map(fieldError -> new ErrorResponse.FieldErrorItem(fieldError.getField(), fieldError.getDefaultMessage()))
+                .stream().map(fieldError -> new ErrorResponse.FieldErrorItem(fieldError.getField(), fieldError.getDefaultMessage()))
                 .toList();
 
-        var response = ErrorResponse.build(ErrorType.VALIDATION_FAILED, "Some fields need your attention", fieldErrors, request.getRequestURI());
+        var response = ErrorResponse
+                .build(ErrorType.VALIDATION_FAILED, "Some fields need your attention", fieldErrors, request.getRequestURI());
 
         return ResponseEntity.status(ErrorType.VALIDATION_FAILED.getStatus()).body(response);
     }
@@ -36,22 +36,24 @@ public class GlobalHandler {
     // Malformed JSON body, missing request param, or param of the wrong type (e.g. /api/addresses/abc)
     @ExceptionHandler({HttpMessageNotReadableException.class, MissingServletRequestParameterException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ErrorResponse> handleBadRequest(Exception ex, HttpServletRequest request){
-        var response = ErrorResponse.build(ErrorType.VALIDATION_FAILED, "Some of the information sent is invalid. Please check it and try again.", List.of(), request.getRequestURI());
+        var response = ErrorResponse
+                .build(ErrorType.VALIDATION_FAILED, "Some of the information sent is invalid. Please check it and try again.", List.of(), request.getRequestURI());
 
         return ResponseEntity.status(ErrorType.VALIDATION_FAILED.getStatus()).body(response);
     }
 
-
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ErrorResponse> handleApiException(ApiException ex, HttpServletRequest request){
-        var response = ErrorResponse.build(ex.getErrorType(), ex.getMessage(), List.of(), request.getRequestURI());
+        var response = ErrorResponse
+                .build(ex.getErrorType(), ex.getMessage(), List.of(), request.getRequestURI());
 
         return ResponseEntity.status(ex.getErrorType().getStatus()).body(response);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNoResourceFound(NoResourceFoundException ex, HttpServletRequest request){
-        var response = ErrorResponse.build(ErrorType.NOT_FOUND, "The page you are looking for doesn't exist.", List.of(), request.getRequestURI());
+        var response = ErrorResponse
+                .build(ErrorType.NOT_FOUND, "The page you are looking for doesn't exist.", List.of(), request.getRequestURI());
 
         return ResponseEntity.status(ErrorType.NOT_FOUND.getStatus()).body(response);
     }

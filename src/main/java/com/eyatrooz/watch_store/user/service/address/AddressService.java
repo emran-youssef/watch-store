@@ -12,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class AddressService {
@@ -37,11 +39,25 @@ public class AddressService {
     }
 
 
+    @Transactional(readOnly = true)
+    public List<AddressResponse> listAddresses(Long userId){
+        return addressRepository.findByUser_IdOrderByIdAsc(userId)
+                .stream().map(AddressResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public AddressResponse get(Long userId, Long addressId){
+        var address = addressRepository.findByIdAndUser_Id(addressId, userId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this address"));
+
+        return AddressResponse.from(address);
+    }
+
     @Transactional
     public AddressResponse update(Long userId, Long addressId, UpdateAddressRequest request){
 
         var address = addressRepository.findByIdAndUser_Id(addressId, userId)
-                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "We couldn't find this address"));
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this address"));
 
         if (request.city() != null) address.setCity(request.city().trim());
         if (request.street() != null) address.setStreet(request.street().trim());
@@ -58,4 +74,5 @@ public class AddressService {
 
         return value.trim();
     }
+
 }
