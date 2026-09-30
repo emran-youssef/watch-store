@@ -67,6 +67,14 @@ public class AddressService {
         return AddressResponse.from(address);
     }
 
+    @Transactional
+    public void delete(Long userId, Long addressId){
+        var address = addressRepository.findByIdAndUser_Id(addressId, userId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this address"));
+
+        addressRepository.delete(address);
+    }
+
     // Optional fields: blank is stored as null, never as an empty string
     private static String trimToNull(String value){
         if (value == null || value.isBlank())
