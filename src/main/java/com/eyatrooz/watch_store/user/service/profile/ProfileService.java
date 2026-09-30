@@ -4,6 +4,7 @@ import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.user.dto.profile.ProfileRequest;
 import com.eyatrooz.watch_store.user.dto.profile.ProfileResponse;
+import com.eyatrooz.watch_store.user.dto.profile.UpdateProfileRequest;
 import com.eyatrooz.watch_store.user.entity.Profile;
 import com.eyatrooz.watch_store.user.repository.ProfileRepository;
 import com.eyatrooz.watch_store.user.repository.UserRepository;
@@ -32,6 +33,24 @@ public class ProfileService {
         return ProfileResponse.from(profile);
     }
 
+    @Transactional(readOnly = true)
+    public ProfileResponse get(Long userId){
+        var profile = profileRepository.findById(userId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Please complete your profile first"));
 
+        return ProfileResponse.from(profile);
+    }
+
+    @Transactional
+    public ProfileResponse update(Long userId, UpdateProfileRequest request){
+        var profile = profileRepository.findById(userId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Please complete your profile first"));
+
+        if (request.firstName() != null) profile.setFirstName(request.firstName().trim());
+        if (request.lastName() != null) profile.setLastName(request.lastName().trim());
+        if (request.phone() != null) profile.setPhone(request.phone());
+
+        return ProfileResponse.from(profile);
+    }
 
 }

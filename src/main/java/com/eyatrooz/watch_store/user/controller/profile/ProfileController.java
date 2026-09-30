@@ -2,6 +2,7 @@ package com.eyatrooz.watch_store.user.controller.profile;
 
 import com.eyatrooz.watch_store.user.dto.profile.ProfileRequest;
 import com.eyatrooz.watch_store.user.dto.profile.ProfileResponse;
+import com.eyatrooz.watch_store.user.dto.profile.UpdateProfileRequest;
 import com.eyatrooz.watch_store.user.service.profile.ProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,5 +22,17 @@ public class ProfileController {
             @RequestParam Long userId,  @Valid @RequestBody ProfileRequest request){
 
         return ResponseEntity.status(HttpStatus.CREATED).body(profileService.create(userId, request));
+    }
+
+    @GetMapping
+    public ResponseEntity<ProfileResponse> get(@RequestParam Long userId){
+        return ResponseEntity.ok(profileService.get(userId));
+    }
+
+    @PatchMapping
+    public ResponseEntity<ProfileResponse> update(
+            @RequestParam Long userId, @Valid @RequestBody UpdateProfileRequest request){
+
+        return ResponseEntity.ok(profileService.update(userId, request));
     }
 }
