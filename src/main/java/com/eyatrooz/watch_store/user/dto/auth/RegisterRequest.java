@@ -17,4 +17,8 @@ public record RegisterRequest(
 
 ) {
 
+    // Trim before validation, so an email typed with surrounding spaces isn't rejected by @Email
+    public RegisterRequest {
+        if (email != null) email = email.trim();
+    }
 }

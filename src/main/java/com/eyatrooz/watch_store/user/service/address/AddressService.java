@@ -75,6 +75,7 @@ public class AddressService {
         addressRepository.delete(address);
     }
 
+
     // Optional fields: blank is stored as null, never as an empty string
     private static String trimToNull(String value){
         if (value == null || value.isBlank())
