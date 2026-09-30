@@ -4,6 +4,7 @@ import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.user.dto.address.AddressRequest;
 import com.eyatrooz.watch_store.user.dto.address.AddressResponse;
+import com.eyatrooz.watch_store.user.dto.address.UpdateAddressRequest;
 import com.eyatrooz.watch_store.user.entity.Address;
 import com.eyatrooz.watch_store.user.repository.AddressRepository;
 import com.eyatrooz.watch_store.user.repository.UserRepository;
@@ -33,6 +34,21 @@ public class AddressService {
         var savedAddress = addressRepository.save(address);
 
         return AddressResponse.from(savedAddress);
+    }
+
+
+    @Transactional
+    public AddressResponse update(Long userId, Long addressId, UpdateAddressRequest request){
+
+        var address = addressRepository.findByIdAndUser_Id(addressId, userId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "We couldn't find this address"));
+
+        if (request.city() != null) address.setCity(request.city().trim());
+        if (request.street() != null) address.setStreet(request.street().trim());
+        if (request.buildingNumber() != null) address.setBuildingNumber(trimToNull(request.buildingNumber()));
+        if (request.notes() != null) address.setNotes(trimToNull(request.notes()));
+
+        return AddressResponse.from(address);
     }
 
     // Optional fields: blank is stored as null, never as an empty string
