@@ -1,0 +1,11 @@
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:mysql://localhost:${DB_PORT:3307}/${DB_TEST_NAME:watch_store_test}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+
+
+
+# Integration tests. Uses a separate database on the same MySQL server as dev, so tests never touch dev data.
