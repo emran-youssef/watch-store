@@ -44,11 +44,15 @@ public class Address {
 	@Column(length = 500)
 	private String notes;
 
-	public Address(User user, String city, String street, String buildingNumber, String notes) {
+	private Address(User user, String city, String street, String buildingNumber, String notes) {
 		this.user = user;
 		this.city = city;
 		this.street = street;
 		this.buildingNumber = buildingNumber;
 		this.notes = notes;
+	}
+
+	public static Address create(User user, String city, String street, String buildingNumber, String notes) {
+		return new Address(user, city, street, buildingNumber, notes);
 	}
 }
