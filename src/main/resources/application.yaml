@@ -37,3 +37,14 @@ management:
       # No liveness/readiness groups (Kubernetes only); response stays { "status": ... }
       probes:
         enabled: false
+
+# Quiet console: only warnings/errors by default, plus the lines we want at INFO
+logging:
+  level:
+    root: WARN
+    # Our own logs (services) and the "Started WatchStoreApplication in ..." line
+    com.eyatrooz.watch_store: INFO
+    # DB pool "Starting..." / "Start completed."
+    com.zaxxer.hikari.HikariDataSource: INFO
+    # Migrations applied on startup
+    org.flywaydb: INFO
