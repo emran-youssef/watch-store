@@ -16,6 +16,9 @@ spring:
         # Map Instant to DATETIME columns (Hibernate's default for Instant is TIMESTAMP)
         type:
           preferred_instant_jdbc_type: TIMESTAMP
+  jackson:
+    time-zone: UTC
+    default-property-inclusion: always
   flyway:
     enabled: true
     locations: classpath:db/migration
