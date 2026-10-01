@@ -9,3 +9,7 @@ spring:
 
 
 # Integration tests. Uses a separate database on the same MySQL server as dev, so tests never touch dev data.
+
+app:
+  cors:
+    allowed-origins: http://localhost:3000
