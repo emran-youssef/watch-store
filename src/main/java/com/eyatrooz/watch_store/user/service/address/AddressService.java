@@ -9,11 +9,13 @@ import com.eyatrooz.watch_store.user.entity.Address;
 import com.eyatrooz.watch_store.user.repository.AddressRepository;
 import com.eyatrooz.watch_store.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AddressService {
@@ -34,6 +36,8 @@ public class AddressService {
                 trimToNull(request.notes()));
 
         var savedAddress = addressRepository.save(address);
+
+        log.info("Address created: id={}, userId={}", savedAddress.getId(), userId);
 
         return AddressResponse.from(savedAddress);
     }
@@ -64,6 +68,8 @@ public class AddressService {
         if (request.buildingNumber() != null) address.setBuildingNumber(trimToNull(request.buildingNumber()));
         if (request.notes() != null) address.setNotes(trimToNull(request.notes()));
 
+        log.info("Address updated: id={}, userId={}", addressId, userId);
+
         return AddressResponse.from(address);
     }
 
@@ -73,6 +79,8 @@ public class AddressService {
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this address"));
 
         addressRepository.delete(address);
+
+        log.info("Address deleted: id={}, userId={}", addressId, userId);
     }
 
 

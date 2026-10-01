@@ -9,9 +9,11 @@ import com.eyatrooz.watch_store.user.entity.Profile;
 import com.eyatrooz.watch_store.user.repository.ProfileRepository;
 import com.eyatrooz.watch_store.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ProfileService {
@@ -29,6 +31,8 @@ public class ProfileService {
 
         var profile = Profile.create(user, request.firstName().trim(), request.lastName().trim(), request.phone());
         profileRepository.save(profile);
+
+        log.info("Profile created: userId={}", userId);
 
         return ProfileResponse.from(profile);
     }
@@ -49,6 +53,8 @@ public class ProfileService {
         if (request.firstName() != null) profile.setFirstName(request.firstName().trim());
         if (request.lastName() != null) profile.setLastName(request.lastName().trim());
         if (request.phone() != null) profile.setPhone(request.phone());
+
+        log.info("Profile updated: userId={}", userId);
 
         return ProfileResponse.from(profile);
     }
