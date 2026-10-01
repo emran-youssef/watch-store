@@ -37,7 +37,7 @@ public class AddressService {
 
         var savedAddress = addressRepository.save(address);
 
-        log.info("Address created: id={}, userId={}", savedAddress.getId(), userId);
+        log.info("------ Address created: id={}, userId={} ------", savedAddress.getId(), userId);
 
         return AddressResponse.from(savedAddress);
     }
@@ -45,14 +45,20 @@ public class AddressService {
 
     @Transactional(readOnly = true)
     public List<AddressResponse> listAddresses(Long userId){
-        return addressRepository.findByUser_IdOrderByIdAsc(userId)
+        var addresses = addressRepository.findByUser_IdOrderByIdAsc(userId)
                 .stream().map(AddressResponse::from).toList();
+
+        log.info("------ Addresses listed: userId={}, count={} ------", userId, addresses.size());
+
+        return addresses;
     }
 
     @Transactional(readOnly = true)
     public AddressResponse get(Long userId, Long addressId){
         var address = addressRepository.findByIdAndUser_Id(addressId, userId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this address"));
+
+        log.info("------ Address fetched: id={}, userId={} ------", addressId, userId);
 
         return AddressResponse.from(address);
     }
@@ -68,7 +74,7 @@ public class AddressService {
         if (request.buildingNumber() != null) address.setBuildingNumber(trimToNull(request.buildingNumber()));
         if (request.notes() != null) address.setNotes(trimToNull(request.notes()));
 
-        log.info("Address updated: id={}, userId={}", addressId, userId);
+        log.info("------ Address updated: id={}, userId={} ------", addressId, userId);
 
         return AddressResponse.from(address);
     }
@@ -80,7 +86,7 @@ public class AddressService {
 
         addressRepository.delete(address);
 
-        log.info("Address deleted: id={}, userId={}", addressId, userId);
+        log.info("------ Address deleted: id={}, userId={} ------", addressId, userId);
     }
 
 

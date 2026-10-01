@@ -32,7 +32,7 @@ public class AuthService {
         var newUser = User.registerCustomer(email, request.password());
         var savedUser = userRepository.save(newUser);
 
-        log.info("User registered: id={}", savedUser.getId());
+        log.info("------ User registered: id={} ------", savedUser.getId());
 
         return UserSummary.from(savedUser);
     }
@@ -44,11 +44,11 @@ public class AuthService {
         var user = userRepository.findByEmail(email)
                 .filter(u->u.getPassword().equals(request.password()))
                 .orElseThrow(()-> {
-                    log.warn("Failed login attempt: email={}", email);
+                    log.warn("------ Failed login attempt: email={} ------", email);
                     return new ApiException(ErrorType.INVALID_CREDENTIALS, "Invalid email or password");
                 });
 
-        log.info("User logged in: id={}", user.getId());
+        log.info("------ User logged in: id={} ------", user.getId());
 
         return UserSummary.from(user);
     }
@@ -59,7 +59,7 @@ public class AuthService {
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find your account!"));
 
         if (!user.getPassword().equals(request.currentPassword())) {
-            log.warn("Failed password change, wrong current password: userId={}", userId);
+            log.warn("------ Failed password change, wrong current password: userId={} ------", userId);
             throw new ApiException(ErrorType.INCORRECT_PASSWORD, "Your current password is incorrect");
         }
 
@@ -68,7 +68,7 @@ public class AuthService {
 
         user.setPassword(request.newPassword());
 
-        log.info("Password changed: userId={}", userId);
+        log.info("------ Password changed: userId={} ------", userId);
     }
 
 }

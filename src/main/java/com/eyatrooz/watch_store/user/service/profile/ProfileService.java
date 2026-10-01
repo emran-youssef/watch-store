@@ -32,7 +32,7 @@ public class ProfileService {
         var profile = Profile.create(user, request.firstName().trim(), request.lastName().trim(), request.phone());
         profileRepository.save(profile);
 
-        log.info("Profile created: userId={}", userId);
+        log.info("------ Profile created: userId={} ------", userId);
 
         return ProfileResponse.from(profile);
     }
@@ -41,6 +41,8 @@ public class ProfileService {
     public ProfileResponse get(Long userId){
         var profile = profileRepository.findById(userId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Please complete your profile first"));
+
+        log.info("------ Profile fetched: userId={} ------", userId);
 
         return ProfileResponse.from(profile);
     }
@@ -54,7 +56,7 @@ public class ProfileService {
         if (request.lastName() != null) profile.setLastName(request.lastName().trim());
         if (request.phone() != null) profile.setPhone(request.phone());
 
-        log.info("Profile updated: userId={}", userId);
+        log.info("------ Profile updated: userId={} ------", userId);
 
         return ProfileResponse.from(profile);
     }

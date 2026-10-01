@@ -7,15 +7,11 @@ spring:
     username: ${DB_USER}
     password: ${DB_PASSWORD}
 
+# Actuator
 management:
   endpoint:
     health:
       show-details: always
-
-# One line per request in the console (see RequestLoggingConfig) the filter logs at DEBUG.
-logging:
-  level:
-    org.springframework.web.filter.CommonsRequestLoggingFilter: DEBUG
 
 # Frontend dev server (Next.js)
 app:
