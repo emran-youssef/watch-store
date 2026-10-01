@@ -33,11 +33,18 @@ public class GlobalHandler {
         return ResponseEntity.status(ErrorType.VALIDATION_FAILED.getStatus()).body(response);
     }
 
-    // Malformed JSON body, missing request param, or param of the wrong type (e.g. /api/addresses/abc)
-    @ExceptionHandler({HttpMessageNotReadableException.class, MissingServletRequestParameterException.class, MethodArgumentTypeMismatchException.class})
+    // Malformed JSON body
+    @ExceptionHandler(
+            {
+                    HttpMessageNotReadableException.class,
+                    MissingServletRequestParameterException.class,
+                    MethodArgumentTypeMismatchException.class
+            })
     public ResponseEntity<ErrorResponse> handleBadRequest(Exception ex, HttpServletRequest request){
         var response = ErrorResponse
-                .build(ErrorType.VALIDATION_FAILED, "Some of the information sent is invalid. Please check it and try again.", List.of(), request.getRequestURI());
+                .build(ErrorType.VALIDATION_FAILED,
+                        "Some of the information sent is invalid. Please check it and try again.",
+                                  List.of(), request.getRequestURI());
 
         return ResponseEntity.status(ErrorType.VALIDATION_FAILED.getStatus()).body(response);
     }
@@ -62,7 +69,9 @@ public class GlobalHandler {
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex, HttpServletRequest request){
         log.error("Unexpected error on {} {}", request.getMethod(), request.getRequestURI(), ex);
 
-        var response = ErrorResponse.build(ErrorType.INTERNAL_ERROR, "Something went wrong on our side. Please try again later.", List.of(), request.getRequestURI());
+        var response = ErrorResponse.build(
+                ErrorType.INTERNAL_ERROR, "Something went wrong on our side. Please try again later.",
+                List.of(), request.getRequestURI());
 
         return ResponseEntity.status(ErrorType.INTERNAL_ERROR.getStatus()).body(response);
     }
