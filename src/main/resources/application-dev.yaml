@@ -6,3 +6,8 @@ spring:
     url: jdbc:mysql://localhost:${DB_PORT:3307}/${DB_NAME:watch_store}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+
+management:
+  endpoint:
+    health:
+      show-details: always
