@@ -36,7 +36,6 @@ public class AddressService {
                 trimToNull(request.notes()));
 
         var savedAddress = addressRepository.save(address);
-
         log.info("------ Address created: id={}, userId={} ------", savedAddress.getId(), userId);
 
         return AddressResponse.from(savedAddress);
