@@ -1,44 +1,24 @@
 package com.eyatrooz.watch_store.product.service.product;
 
+import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
-import com.eyatrooz.watch_store.product.dto.product.CreateProductRequest;
 import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
-import com.eyatrooz.watch_store.product.entity.Inventory;
-import com.eyatrooz.watch_store.product.entity.Product;
 import com.eyatrooz.watch_store.product.repository.InventoryRepository;
-import com.eyatrooz.watch_store.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// Public catalog, read-only
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ProductService {
 
-    private final ProductRepository productRepository;
     private final InventoryRepository inventoryRepository;
-
-
-    @Transactional
-    public ProductSummary create(CreateProductRequest request){
-
-        var product = Product.create(
-                request.name().trim(), request.brand().trim(),
-                request.price(), request.movement(),
-                request.color().trim(), request.caseSize()
-        );
-
-        var savedProduct = productRepository.save(product);
-        log.info("------ Product created: id={} ------", savedProduct.getId());
-
-        var savedInventory = inventoryRepository.save(Inventory.create(product, request.initialQuantity()));
-        log.info("------ Inventory created: productId={}, quantity={} ------", savedProduct.getId(), savedInventory.getQuantity());
-
-        return ProductSummary.from(product, savedInventory.getQuantity());
-    }
 
 
     @Transactional(readOnly = true)
@@ -51,6 +31,14 @@ public class ProductService {
         return ProductSummary.from(inventory.getProduct(), inventory.getQuantity());
     }
 
+    @Transactional(readOnly = true)
+    public PageResponse<ProductSummary> listProducts(int page, int size){
+        var products = inventoryRepository.findAllWithProductBy(PageRequest.of(page, size, Sort.by("productId")))
+                .map(inventory -> ProductSummary.from(inventory.getProduct(), inventory.getQuantity()));
 
+        log.info("------ Products listed: page={}, size={}, count={} ------", page, size, products.getNumberOfElements());
+
+        return PageResponse.from(products);
+    }
 
 }
