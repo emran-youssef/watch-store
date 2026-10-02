@@ -1,0 +1,68 @@
+package com.eyatrooz.watch_store.product.entity;
+
+import java.math.BigDecimal;
+
+import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import com.eyatrooz.watch_store.product.enums.Movement;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "products")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Product {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
+
+	@Setter
+	@Column(nullable = false)
+	private String name;
+
+	@Setter
+	@Column(nullable = false, length = 100)
+	private String brand;
+
+	@Setter
+	@Column(nullable = false, precision = 10, scale = 2)
+	private BigDecimal price;
+
+	@Setter
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 20)
+	private Movement movement;
+
+	@Setter
+	@Column(nullable = false, length = 50)
+	private String color;
+
+	@Setter
+	@Column(name = "case_size", nullable = false, precision = 4, scale = 1)
+	private BigDecimal caseSize;
+
+	private Product(String name, String brand, BigDecimal price, Movement movement, String color, BigDecimal caseSize) {
+		this.name = name;
+		this.brand = brand;
+		this.price = price;
+		this.movement = movement;
+		this.color = color;
+		this.caseSize = caseSize;
+	}
+
+	public static Product create(String name, String brand, BigDecimal price, Movement movement, String color, BigDecimal caseSize) {
+		return new Product(name, brand, price, movement, color, caseSize);
+	}
+}
