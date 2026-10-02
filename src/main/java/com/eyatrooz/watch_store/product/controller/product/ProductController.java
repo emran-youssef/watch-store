@@ -24,6 +24,12 @@ public class ProductController {
         return ResponseEntity.ok(productService.listProducts(page, size));
     }
 
+    @GetMapping("/search")
+    public ResponseEntity<PageResponse<ProductSummary>> search(
+            @RequestParam String q, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size){
+        return ResponseEntity.ok(productService.search(q, page, size));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ProductSummary> get(@PathVariable Long id){
         return ResponseEntity.ok(productService.getProduct(id));
