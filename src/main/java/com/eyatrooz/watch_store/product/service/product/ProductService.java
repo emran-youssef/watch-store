@@ -1,5 +1,7 @@
 package com.eyatrooz.watch_store.product.service.product;
 
+import com.eyatrooz.watch_store.common.error.ErrorType;
+import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.product.dto.product.CreateProductRequest;
 import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
 import com.eyatrooz.watch_store.product.entity.Inventory;
@@ -36,6 +38,17 @@ public class ProductService {
         log.info("------ Inventory created: productId={}, quantity={} ------", savedProduct.getId(), savedInventory.getQuantity());
 
         return ProductSummary.from(product, savedInventory.getQuantity());
+    }
+
+
+    @Transactional(readOnly = true)
+    public ProductSummary getProduct(Long productId){
+        var inventory = inventoryRepository.findWithProductByProductId(productId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product"));
+
+        log.info("------ Product fetched: id={} ------", productId);
+
+        return ProductSummary.from(inventory.getProduct(), inventory.getQuantity());
     }
 
 
