@@ -17,3 +17,10 @@ management:
 app:
   cors:
     allowed-origins: http://localhost:3000
+  # MinIO from docker-compose (R-14)
+  storage:
+    endpoint: http://localhost:${MINIO_API_PORT:9000}
+    bucket: ${MINIO_BUCKET:watch-store-images}
+    access-key: ${MINIO_ROOT_USER}
+    secret-key: ${MINIO_ROOT_PASSWORD}
+    public-url: http://localhost:${MINIO_API_PORT:9000}/${MINIO_BUCKET:watch-store-images}

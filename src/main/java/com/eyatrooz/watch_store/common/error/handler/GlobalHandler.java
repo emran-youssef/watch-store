@@ -13,6 +13,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
@@ -55,6 +56,15 @@ public class GlobalHandler {
                 .build(ex.getErrorType(), ex.getMessage(), List.of(), request.getRequestURI());
 
         return ResponseEntity.status(ex.getErrorType().getStatus()).body(response);
+    }
+
+    // Uploaded file bigger than spring.servlet.multipart.max-file-size (5 MB)
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleFileTooLarge(MaxUploadSizeExceededException ex, HttpServletRequest request){
+        var response = ErrorResponse
+                .build(ErrorType.INVALID_FILE, "The image must be 5 MB or smaller", List.of(), request.getRequestURI());
+
+        return ResponseEntity.status(ErrorType.INVALID_FILE.getStatus()).body(response);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

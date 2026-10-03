@@ -1,3 +1,5 @@
+
+# Integration tests. Uses a separate database on the same MySQL server as dev, so tests never touch dev data.
 spring:
   config:
     import: optional:file:.env[.properties]
@@ -7,9 +9,14 @@ spring:
     password: ${DB_PASSWORD}
 
 
-
-# Integration tests. Uses a separate database on the same MySQL server as dev, so tests never touch dev data.
-
 app:
   cors:
     allowed-origins: http://localhost:3000
+
+  # MinIO from docker-compose
+  storage:
+    endpoint: http://localhost:${MINIO_API_PORT:9000}
+    bucket: ${MINIO_BUCKET:watch-store-images}
+    access-key: ${MINIO_ROOT_USER}
+    secret-key: ${MINIO_ROOT_PASSWORD}
+    public-url: http://localhost:${MINIO_API_PORT:9000}/${MINIO_BUCKET:watch-store-images}

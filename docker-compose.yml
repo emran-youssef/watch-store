@@ -21,6 +21,38 @@ services:
       retries: 20
       start_period: 20s
 
+  minio:
+    image: pgsty/minio
+    container_name: watch-store-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio-data:/data
+
+  # One-time job: waits for MinIO, creates the bucket if missing, makes it publicly readable, then exits
+  minio-init:
+    image: pgsty/mc
+    container_name: watch-store-minio-init
+    depends_on:
+      - minio
+    restart: "no"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: ${MINIO_BUCKET:-watch-store-images}
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD; do sleep 1; done;
+      mc mb --ignore-existing local/$$MINIO_BUCKET;
+      mc anonymous set download local/$$MINIO_BUCKET;
+      "
+
   backend:
     profiles: ["app"]
     build: .
@@ -38,7 +70,8 @@ services:
 
 volumes:
   mysql-data:
+  minio-data:
 
 
-#   docker compose up -d                    -> MySQL only (run the backend from the IDE)
-#   docker compose --profile app up --build -> MySQL + backend container
+#   docker compose up -d                    -> MySQL + MinIO (run the backend from the IDE)
+#   docker compose --profile app up --build -> MySQL + MinIO + backend container
