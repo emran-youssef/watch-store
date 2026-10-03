@@ -5,12 +5,15 @@ import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
 import com.eyatrooz.watch_store.product.repository.InventoryRepository;
+import com.eyatrooz.watch_store.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 // Public catalog, read-only
 @Slf4j
@@ -21,6 +24,7 @@ public class ProductService {
     private static final int MAX_PAGE_SIZE = 50;
 
     private final InventoryRepository inventoryRepository;
+    private final ProductRepository productRepository;
 
 
     @Transactional(readOnly = true)
@@ -43,24 +47,38 @@ public class ProductService {
         return PageResponse.from(products);
     }
 
-    // Matches the product name or the brand
     @Transactional(readOnly = true)
-    public PageResponse<ProductSummary> search(String q, int page, int size){
-        String text = q.trim();
+    public PageResponse<ProductSummary> listProductsByBrand(String brand, int page, int size){
 
-        if (text.isEmpty())
-            throw new ApiException(ErrorType.VALIDATION_FAILED, "Please enter something to search for");
-
-        var products = inventoryRepository.searchWithProduct(text, pageRequest(page, size))
+        var products = inventoryRepository.findByBrandWithProduct(brand.trim(), pageRequest(page, size))
                 .map(inventory -> ProductSummary.from(inventory.getProduct(), inventory.getQuantity()));
 
-        log.info("------ Products searched: q={}, page={}, size={}, count={} ------", text, page, size, products.getNumberOfElements());
+        log.info("------ Products listed by brand: brand={}, page={}, size={}, count={} ------",
+                brand.trim(), page, size, products.getNumberOfElements());
 
         return PageResponse.from(products);
     }
 
+    @Transactional(readOnly = true)
+    public PageResponse<ProductSummary> search(String text, int page, int size){
 
-    // Rejects a bad page or size with a clear 400, and caps how much one call can load
+        var products = inventoryRepository.searchWithProduct(text.trim(), pageRequest(page, size))
+                .map(inventory -> ProductSummary.from(inventory.getProduct(), inventory.getQuantity()));
+
+        log.info("------ Products searched: searchText={}, page={}, size={}, count={} ------",
+                text.trim(), page, size, products.getNumberOfElements());
+
+        return PageResponse.from(products);
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> listBrands(){
+        var brands = productRepository.findDistinctBrands();
+        log.info("------ Brands listed: count={} ------", brands.size());
+
+        return brands;
+    }
+
     private static PageRequest pageRequest(int page, int size){
         if (page < 0)
             throw new ApiException(ErrorType.VALIDATION_FAILED, "Page can't be negative");

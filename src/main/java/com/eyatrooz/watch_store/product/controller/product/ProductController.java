@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/products")
@@ -18,21 +20,40 @@ public class ProductController {
 
     private final ProductService productService;
 
+    @GetMapping("/{id}")
+    public ResponseEntity<ProductSummary> getProduct(@PathVariable Long id){
+        return ResponseEntity.ok(productService.getProduct(id));
+    }
+
     @GetMapping
-    public ResponseEntity<PageResponse<ProductSummary>> list(
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size){
+    public ResponseEntity<PageResponse<ProductSummary>> listAllProducts(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size)
+    {
         return ResponseEntity.ok(productService.listProducts(page, size));
+    }
+
+    @GetMapping("/brands")
+    public ResponseEntity<List<String>> brands(){
+        return ResponseEntity.ok(productService.listBrands());
+    }
+
+    @GetMapping(params = "brand")
+    public ResponseEntity<PageResponse<ProductSummary>> listByBrand(
+            @RequestParam String brand,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size)
+    {
+        return ResponseEntity.ok(productService.listProductsByBrand(brand, page, size));
     }
 
     @GetMapping("/search")
     public ResponseEntity<PageResponse<ProductSummary>> search(
-            @RequestParam String q, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size){
-        return ResponseEntity.ok(productService.search(q, page, size));
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<ProductSummary> get(@PathVariable Long id){
-        return ResponseEntity.ok(productService.getProduct(id));
+            @RequestParam String searchText,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size)
+    {
+        return ResponseEntity.ok(productService.search(searchText, page, size));
     }
 
 }

@@ -22,15 +22,17 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
     Page<Inventory> findAllWithProductBy(Pageable pageable);
 
     // Products whose name or brand contains the text, ignoring case, each with its product joined in
-    @Query(value = """
-            select i from Inventory i join fetch i.product p
-            where lower(p.name) like lower(concat('%', :text, '%'))
-               or lower(p.brand) like lower(concat('%', :text, '%'))
-            """,
-            countQuery = """
-            select count(i) from Inventory i join i.product p
-            where lower(p.name) like lower(concat('%', :text, '%'))
-               or lower(p.brand) like lower(concat('%', :text, '%'))
+    @Query("""
+            SELECT i FROM Inventory i JOIN FETCH i.product p
+            WHERE LOWER(p.name) LIKE LOWER(CONCAT('%', :text, '%'))
+               OR LOWER(p.brand) LIKE LOWER(CONCAT('%', :text, '%'))
             """)
     Page<Inventory> searchWithProduct(@Param("text") String text, Pageable pageable);
+
+    // Products of one brand (exact name, ignoring case), each with its product joined in
+    @Query("""
+            SELECT i FROM Inventory i JOIN FETCH i.product p
+            WHERE LOWER(p.brand) = LOWER(:brand)
+            """)
+    Page<Inventory> findByBrandWithProduct(@Param("brand") String brand, Pageable pageable);
 }
