@@ -1,8 +1,12 @@
 package com.eyatrooz.watch_store.product.controller.product;
 
 import com.eyatrooz.watch_store.support.IntegrationTest;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
@@ -86,6 +90,26 @@ class ProductControllerTest extends IntegrationTest {
         mockMvc.perform(get("/api/products/brands"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", contains("Omega", "Rolex", "Seiko")));
+    }
+
+    // !!!!!!!!!! CHECK: relies on MySQL comparing text ignoring case (collation utf8mb4_0900_ai_ci).
+    // !!!!!!!!!! If this fails, change findDistinctBrands to GROUP BY LOWER(p.brand) so "Rolex" and "rolex" give one tile.
+    @Test
+    void brands_ignoresCase() throws Exception {
+        createProduct("Submariner", "Rolex", 3);
+        createProduct("Datejust", "rolex", 2);
+
+        String response = mockMvc.perform(get("/api/products/brands"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        List<String> brands = JsonPath.read(response, "$");
+
+        assertThat(brands)
+                .as("!!!!!!!!!! BRANDS NOT DE-DUPLICATED IGNORING CASE: \"Rolex\" and \"rolex\" came back as separate brands."
+                        + " Change findDistinctBrands to GROUP BY LOWER(p.brand) !!!!!!!!!!")
+                .hasSize(1);
+        assertThat(brands.get(0)).isEqualToIgnoringCase("Rolex");
     }
 
     // ---------- list by brand ----------

@@ -2,6 +2,9 @@ package com.eyatrooz.watch_store.support;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.TestInfo;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -21,6 +24,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 public abstract class IntegrationTest {
 
+    private static final Logger log = LoggerFactory.getLogger(IntegrationTest.class);
+
     private static final List<String> TABLES = List.of("addresses", "profiles", "users", "inventory", "products");
 
     @Autowired
@@ -28,6 +33,12 @@ public abstract class IntegrationTest {
 
     @Autowired
     protected JdbcTemplate jdbcTemplate;
+
+    // Labels each test's block in the logs
+    @BeforeEach
+    void logTestStart(TestInfo testInfo){
+        log.info("===== START {} =====", testInfo.getDisplayName());
+    }
 
     @BeforeEach
     void cleanDatabase(){
