@@ -2,6 +2,8 @@ package com.eyatrooz.watch_store.user.service.profile;
 
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.common.storage.ImageValidator;
+import com.eyatrooz.watch_store.common.storage.StorageService;
 import com.eyatrooz.watch_store.user.dto.profile.ProfileRequest;
 import com.eyatrooz.watch_store.user.dto.profile.ProfileResponse;
 import com.eyatrooz.watch_store.user.dto.profile.UpdateProfileRequest;
@@ -12,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Slf4j
 @Service
@@ -20,6 +23,7 @@ public class ProfileService {
 
     private final UserRepository userRepository;
     private final ProfileRepository profileRepository;
+    private final StorageService storageService;
 
     @Transactional
     public ProfileResponse create(Long userId, ProfileRequest request){
@@ -57,6 +61,25 @@ public class ProfileService {
         if (request.phone() != null) profile.setPhone(request.phone());
 
         log.info("------ Profile updated: userId={} ------", userId);
+
+        return ProfileResponse.from(profile);
+    }
+
+    // Sets or replaces the profile photo; the old file is removed from storage
+    @Transactional
+    public ProfileResponse updateImage(Long userId, MultipartFile file){
+        var profile = profileRepository.findById(userId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Please complete your profile first"));
+
+        ImageValidator.validate(file);
+
+        String oldImageUrl = profile.getProfileImageUrl();
+        profile.setProfileImageUrl(storageService.upload("profiles/" + userId, file));
+
+        if (oldImageUrl != null)
+            storageService.delete(oldImageUrl);
+
+        log.info("------ Profile image updated: userId={} ------", userId);
 
         return ProfileResponse.from(profile);
     }

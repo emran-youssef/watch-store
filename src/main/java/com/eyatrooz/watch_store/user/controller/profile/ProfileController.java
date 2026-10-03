@@ -7,8 +7,10 @@ import com.eyatrooz.watch_store.user.service.profile.ProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequiredArgsConstructor
@@ -34,5 +36,13 @@ public class ProfileController {
             @RequestParam Long userId, @Valid @RequestBody UpdateProfileRequest request){
 
         return ResponseEntity.ok(profileService.update(userId, request));
+    }
+
+    // file is optional here so a missing file gets the friendly INVALID_FILE message from ImageValidator
+    @PutMapping(value = "/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ProfileResponse> updateImage(
+            @RequestParam Long userId, @RequestParam(required = false) MultipartFile file){
+
+        return ResponseEntity.ok(profileService.updateImage(userId, file));
     }
 }
