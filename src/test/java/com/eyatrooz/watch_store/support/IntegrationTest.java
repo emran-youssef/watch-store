@@ -21,13 +21,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 public abstract class IntegrationTest {
 
-    private static final List<String> TABLES = List.of("addresses", "profiles", "users");
+    private static final List<String> TABLES = List.of("addresses", "profiles", "users", "inventory", "products");
 
     @Autowired
     protected MockMvc mockMvc;
 
     @Autowired
-    private JdbcTemplate jdbcTemplate;
+    protected JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void cleanDatabase(){
@@ -54,6 +54,24 @@ public abstract class IntegrationTest {
                 .andReturn().getResponse().getContentAsString();
 
         return idFrom(response);
+    }
+
+    // Creates a product through the admin API and returns its id
+    protected Long createProduct(String name, String brand, int quantity) throws Exception {
+        String response = mockMvc.perform(post("/api/admin/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(productJson(name, brand, quantity)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        return idFrom(response);
+    }
+
+    protected static String productJson(String name, String brand, int quantity){
+        return """
+                { "name": "%s", "brand": "%s", "price": "249.00", "movement": "QUARTZ",
+                  "color": "Black", "caseSize": "40.0", "initialQuantity": %d }
+                """.formatted(name, brand, quantity);
     }
 
     protected static Long idFrom(String json){

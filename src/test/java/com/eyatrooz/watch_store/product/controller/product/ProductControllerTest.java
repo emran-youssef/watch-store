@@ -1,0 +1,75 @@
+package com.eyatrooz.watch_store.product.controller.product;
+
+import com.eyatrooz.watch_store.support.IntegrationTest;
+import org.junit.jupiter.api.Test;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class ProductControllerTest extends IntegrationTest {
+
+    // ---------- get ----------
+    @Test
+    void get_returnsProduct() throws Exception {
+        Long productId = createProduct("Seamaster 300", "Omega", 5);
+
+        mockMvc.perform(get("/api/products/{id}", productId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(productId))
+                .andExpect(jsonPath("$.name").value("Seamaster 300"))
+                .andExpect(jsonPath("$.brand").value("Omega"))
+                .andExpect(jsonPath("$.price").value("249.00"))
+                .andExpect(jsonPath("$.movement").value("QUARTZ"))
+                .andExpect(jsonPath("$.color").value("Black"))
+                .andExpect(jsonPath("$.caseSize").value("40.0"))
+                .andExpect(jsonPath("$.availableQuantity").value(5))
+                .andExpect(jsonPath("$.thumbnailUrl", nullValue()));
+    }
+
+    // ---------- list ----------
+
+    @Test
+    void list_returnsFirstPage() throws Exception {
+        createProduct("Seamaster", "Omega", 5);
+        createProduct("Submariner", "Rolex", 3);
+        createProduct("Speedmaster", "Omega", 0);
+
+        mockMvc.perform(get("/api/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(3)))
+                .andExpect(jsonPath("$.content[0].name").value("Seamaster"))
+                .andExpect(jsonPath("$.content[1].name").value("Submariner"))
+                .andExpect(jsonPath("$.content[2].name").value("Speedmaster"))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(12))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(1));
+    }
+
+    // ---------- search ----------
+
+    @Test
+    void search_matchesNameOrBrand() throws Exception {
+        createProduct("Seamaster", "Omega", 5);
+        createProduct("Submariner", "Rolex", 3);
+        createProduct("Speedmaster", "Omega", 0);
+
+        // By brand, ignoring case
+        mockMvc.perform(get("/api/products/search").param("q", "omega"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[0].name").value("Seamaster"))
+                .andExpect(jsonPath("$.content[1].name").value("Speedmaster"))
+                .andExpect(jsonPath("$.totalElements").value(2));
+
+        // By part of the name
+        mockMvc.perform(get("/api/products/search").param("q", "mari"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].name").value("Submariner"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+}
