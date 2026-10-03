@@ -1,6 +1,7 @@
 package com.eyatrooz.watch_store.product.controller.product;
 
 import com.eyatrooz.watch_store.common.dto.PageResponse;
+import com.eyatrooz.watch_store.product.dto.product.ProductDetail;
 import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
 import com.eyatrooz.watch_store.product.service.product.ProductService;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +22,7 @@ public class ProductController {
     private final ProductService productService;
 
     @GetMapping("/{id}")
-    public ResponseEntity<ProductSummary> getProduct(@PathVariable Long id){
+    public ResponseEntity<ProductDetail> getProduct(@PathVariable Long id){
         return ResponseEntity.ok(productService.getProduct(id));
     }
 

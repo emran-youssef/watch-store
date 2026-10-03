@@ -2,12 +2,14 @@ package com.eyatrooz.watch_store.product.service.product;
 
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.common.storage.StorageService;
 import com.eyatrooz.watch_store.product.dto.product.CreateProductRequest;
 import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
 import com.eyatrooz.watch_store.product.dto.product.UpdateProductRequest;
 import com.eyatrooz.watch_store.product.entity.Inventory;
 import com.eyatrooz.watch_store.product.entity.Product;
 import com.eyatrooz.watch_store.product.repository.InventoryRepository;
+import com.eyatrooz.watch_store.product.repository.ProductImageRepository;
 import com.eyatrooz.watch_store.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +24,8 @@ public class AdminProductService {
 
     private final ProductRepository productRepository;
     private final InventoryRepository inventoryRepository;
+    private final ProductImageRepository productImageRepository;
+    private final StorageService storageService;
 
 
     @Transactional
@@ -60,16 +64,21 @@ public class AdminProductService {
         return ProductSummary.from(product, inventory.getQuantity());
     }
 
-    // Removes the inventory row first: it holds the foreign key to the product
+
     @Transactional
     public void delete(Long productId){
         var inventory = inventoryRepository.findWithProductByProductId(productId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product"));
 
+        // Images first: their rows reference the product, and their files live in storage
+        var images = productImageRepository.findByProduct_IdOrderByIdAsc(productId);
+        productImageRepository.deleteAll(images);
+        images.forEach(image -> storageService.delete(image.getImageUrl()));
+
         inventoryRepository.delete(inventory);
         productRepository.delete(inventory.getProduct());
 
-        log.info("------ Product deleted: id={} ------", productId);
+        log.info("------ Product deleted: id={}, images={} ------", productId, images.size());
     }
 
 }

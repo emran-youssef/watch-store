@@ -3,17 +3,25 @@ package com.eyatrooz.watch_store.product.service.product;
 import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.product.dto.image.ProductImageResponse;
+import com.eyatrooz.watch_store.product.dto.product.ProductDetail;
 import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
+import com.eyatrooz.watch_store.product.entity.Inventory;
+import com.eyatrooz.watch_store.product.entity.ProductImage;
 import com.eyatrooz.watch_store.product.repository.InventoryRepository;
+import com.eyatrooz.watch_store.product.repository.ProductImageRepository;
 import com.eyatrooz.watch_store.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 // Public catalog, read-only
 @Slf4j
@@ -25,50 +33,52 @@ public class ProductService {
 
     private final InventoryRepository inventoryRepository;
     private final ProductRepository productRepository;
+    private final ProductImageRepository productImageRepository;
 
 
     @Transactional(readOnly = true)
-    public ProductSummary getProduct(Long productId){
+    public ProductDetail getProduct(Long productId){
         var inventory = inventoryRepository.findWithProductByProductId(productId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product"));
 
-        log.info("------ Product fetched: id={} ------", productId);
+        var images = productImageRepository.findByProduct_IdOrderByIdAsc(productId).stream()
+                .map(ProductImageResponse::from)
+                .toList();
 
-        return ProductSummary.from(inventory.getProduct(), inventory.getQuantity());
+        log.info("------ Product fetched: id={}, images={} ------", productId, images.size());
+
+        return ProductDetail.from(inventory.getProduct(), inventory.getQuantity(), images);
     }
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> listProducts(int page, int size){
-        var products = inventoryRepository.findAllWithProductBy(pageRequest(page, size))
-                .map(inventory -> ProductSummary.from(inventory.getProduct(), inventory.getQuantity()));
+        var inventories = inventoryRepository.findAllWithProductBy(pageRequest(page, size));
 
-        log.info("------ Products listed: page={}, size={}, count={} ------", page, size, products.getNumberOfElements());
+        log.info("------ Products listed: page={}, size={}, count={} ------", page, size, inventories.getNumberOfElements());
 
-        return PageResponse.from(products);
+        return toSummaries(inventories);
     }
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> listProductsByBrand(String brand, int page, int size){
 
-        var products = inventoryRepository.findByBrandWithProduct(brand.trim(), pageRequest(page, size))
-                .map(inventory -> ProductSummary.from(inventory.getProduct(), inventory.getQuantity()));
+        var inventories = inventoryRepository.findByBrandWithProduct(brand.trim(), pageRequest(page, size));
 
         log.info("------ Products listed by brand: brand={}, page={}, size={}, count={} ------",
-                brand.trim(), page, size, products.getNumberOfElements());
+                brand.trim(), page, size, inventories.getNumberOfElements());
 
-        return PageResponse.from(products);
+        return toSummaries(inventories);
     }
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> search(String text, int page, int size){
 
-        var products = inventoryRepository.searchWithProduct(text.trim(), pageRequest(page, size))
-                .map(inventory -> ProductSummary.from(inventory.getProduct(), inventory.getQuantity()));
+        var inventories = inventoryRepository.searchWithProduct(text.trim(), pageRequest(page, size));
 
         log.info("------ Products searched: searchText={}, page={}, size={}, count={} ------",
-                text.trim(), page, size, products.getNumberOfElements());
+                text.trim(), page, size, inventories.getNumberOfElements());
 
-        return PageResponse.from(products);
+        return toSummaries(inventories);
     }
 
     @Transactional(readOnly = true)
@@ -77,6 +87,18 @@ public class ProductService {
         log.info("------ Brands listed: count={} ------", brands.size());
 
         return brands;
+    }
+
+    // Builds the page's summaries with each product's thumbnail, loaded in one query for the whole page
+    private PageResponse<ProductSummary> toSummaries(Page<Inventory> inventories){
+        var productIds = inventories.map(Inventory::getProductId).toList();
+
+        Map<Long, String> thumbnails = productIds.isEmpty() ? Map.of() :
+                productImageRepository.findThumbnails(productIds).stream()
+                        .collect(Collectors.toMap(image -> image.getProduct().getId(), ProductImage::getImageUrl));
+
+        return PageResponse.from(inventories.map(inventory -> ProductSummary.from(
+                inventory.getProduct(), inventory.getQuantity(), thumbnails.get(inventory.getProductId()))));
     }
 
     private static PageRequest pageRequest(int page, int size){

@@ -26,7 +26,7 @@ public abstract class IntegrationTest {
 
     private static final Logger log = LoggerFactory.getLogger(IntegrationTest.class);
 
-    private static final List<String> TABLES = List.of("addresses", "profiles", "users", "inventory", "products");
+    private static final List<String> TABLES = List.of("addresses", "profiles", "users", "product_images", "inventory", "products");
 
     @Autowired
     protected MockMvc mockMvc;
