@@ -35,6 +35,10 @@ public class Product {
 	@Column(nullable = false, length = 100)
 	private String brand;
 
+    @Setter
+    @Column(name = "is_hidden", nullable = false)
+    private boolean isHidden;
+
 	@Setter
 	@Column(nullable = false, precision = 10, scale = 2)
 	private BigDecimal price;
