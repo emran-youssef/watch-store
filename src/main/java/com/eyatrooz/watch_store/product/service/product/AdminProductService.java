@@ -77,6 +77,16 @@ public class AdminProductService {
         return productSummaryAssembler.toSummaries(inventories);
     }
 
+    @Transactional(readOnly = true)
+    public PageResponse<ProductSummary> listHiddenProducts(int page, int size){
+        var inventories = inventoryRepository.listHiddenProducts(PageRequests.of(page, size, OLDEST_FIRST));
+
+        log.info("------ Hidden products listed: page={}, size={}, count={} ------",
+                page, size, inventories.getNumberOfElements());
+
+        return productSummaryAssembler.toSummaries(inventories);
+    }
+
     @Transactional
     public void hideProduct(Long productId){
         var product = productRepository.findAvailableProduct(productId)
@@ -85,6 +95,22 @@ public class AdminProductService {
         product.setHidden(true);
 
         log.info("------ Product hidden: id={} ------", productId);
+    }
+
+    @Transactional
+    public ProductSummary restoreProduct(Long productId){
+        var product = productRepository.findHiddenProduct(productId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product"));
+
+        product.setHidden(false);
+
+        // The summary also carries the quantity, which lives in the inventory row
+        var inventory = inventoryRepository.findById(productId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product"));
+
+        log.info("------ Product restored: id={} ------", productId);
+
+        return ProductSummary.from(product, inventory.getQuantity());
     }
 
 }

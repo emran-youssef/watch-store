@@ -95,7 +95,56 @@ class AdminProductControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$[0]").value("Omega"));
     }
 
+    // ---------- hidden list ----------
 
+    @Test
+    void listHidden_returnsOnlyHiddenProducts() throws Exception {
+        Long inStockId = createProduct("Seamaster", "Omega", 5);
+        createProduct("Submariner", "Rolex", 3);
+        Long outOfStockId = createProduct("Speedmaster", "Omega", 0);
+        hideProduct(inStockId);
+        hideProduct(outOfStockId);
+
+        // Hidden products are listed whether they are in stock or not
+        mockMvc.perform(get("/api/admin/products/hidden"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[0].name").value("Seamaster"))
+                .andExpect(jsonPath("$.content[1].name").value("Speedmaster"))
+                .andExpect(jsonPath("$.totalElements").value(2));
+    }
+
+    // ---------- restore ----------
+
+    @Test
+    void restore_returnsProduct_andMakesItVisibleAgain() throws Exception {
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        hideProduct(productId);
+
+        mockMvc.perform(post("/api/admin/products/{id}/restore", productId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(productId))
+                .andExpect(jsonPath("$.name").value("Seamaster"))
+                .andExpect(jsonPath("$.availableQuantity").value(5));
+
+        mockMvc.perform(get("/api/products/{id}", productId))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/admin/products/hidden"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(0)));
+    }
+
+    @Test
+    void restore_whenProductIsNotHidden_returns404() throws Exception {
+        Long productId = createProduct("Seamaster", "Omega", 5);
+
+        mockMvc.perform(post("/api/admin/products/{id}/restore", productId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.type").value("NOT_FOUND"));
+    }
+
+    // ---------- out of stock list ----------
 
     @Test
     void listOutOfStock_returnsOnlyOutOfStockProducts() throws Exception {

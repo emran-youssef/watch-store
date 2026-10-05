@@ -34,6 +34,14 @@ public class AdminProductController {
         return ResponseEntity.ok(adminProductService.listOutOfStockProducts(page, size));
     }
 
+    @GetMapping("/hidden")
+    public ResponseEntity<PageResponse<ProductSummary>> listHidden(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size)
+    {
+        return ResponseEntity.ok(adminProductService.listHiddenProducts(page, size));
+    }
+
     @PostMapping
     public ResponseEntity<ProductSummary> create(
             @Valid @RequestBody CreateProductRequest request)
@@ -53,5 +61,10 @@ public class AdminProductController {
     public ResponseEntity<Void> delete(@PathVariable Long id){
         adminProductService.hideProduct(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<ProductSummary> restore(@PathVariable Long id){
+        return ResponseEntity.ok(adminProductService.restoreProduct(id));
     }
 }

@@ -57,6 +57,13 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
             """)
     Page<Inventory> listOutOfStockProducts(Pageable pageable);
 
+    // Hidden products, in or out of stock, each with its product joined in
+    @Query(value = """
+            SELECT i FROM Inventory i JOIN FETCH i.product p
+            WHERE p.isHidden = TRUE
+            """)
+    Page<Inventory> listHiddenProducts(Pageable pageable);
+
 
 
 
