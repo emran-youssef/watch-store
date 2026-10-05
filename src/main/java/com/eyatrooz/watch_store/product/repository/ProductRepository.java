@@ -1,21 +1,25 @@
 package com.eyatrooz.watch_store.product.repository;
 
-import com.eyatrooz.watch_store.product.entity.Inventory;
-import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.eyatrooz.watch_store.product.entity.Product;
 
-import java.awt.print.Pageable;
 import java.util.List;
+import java.util.Optional;
 
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
-    @Query("SELECT DISTINCT p.brand FROM Product p ORDER BY p.brand")
+    @Query("""
+            SELECT DISTINCT p.brand FROM Product p
+            WHERE p.isHidden = FALSE
+            ORDER BY p.brand
+            """)
     List<String> findDistinctBrands();
 
-
-
+    // One product by id, hidden products are skipped
+    @Query("SELECT p FROM Product p WHERE p.id = :id AND p.isHidden = FALSE")
+    Optional<Product> findAvailableProduct(@Param("id") Long id);
 }

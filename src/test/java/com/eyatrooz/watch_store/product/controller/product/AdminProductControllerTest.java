@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -58,7 +59,7 @@ class AdminProductControllerTest extends IntegrationTest {
     // ---------- delete ----------
 
     @Test
-    void delete_returns204_andRemovesProductAndInventory() throws Exception {
+    void delete_returns204_andHidesTheProduct() throws Exception {
         Long productId = createProduct("---Seamaster 300---", "Omega", 5);
 
         mockMvc.perform(delete("/api/admin/products/{id}", productId))
@@ -68,8 +69,52 @@ class AdminProductControllerTest extends IntegrationTest {
         mockMvc.perform(get("/api/products/{id}", productId))
                 .andExpect(status().isNotFound());
 
-        assertThat(countRows("products", "id", productId)).isZero();
-        assertThat(countRows("inventory", "product_id", productId)).isZero();
+        // Hidden, not erased: both rows are still in the database
+        assertThat(countRows("products", "id", productId)).isEqualTo(1);
+        assertThat(countRows("inventory", "product_id", productId)).isEqualTo(1);
+    }
+
+    @Test
+    void hiddenProduct_isLeftOutOfListSearchAndBrands() throws Exception {
+        createProduct("Seamaster", "Omega", 5);
+        Long hiddenId = createProduct("Submariner", "Rolex", 3);
+        hideProduct(hiddenId);
+
+        mockMvc.perform(get("/api/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].name").value("Seamaster"));
+
+        mockMvc.perform(get("/api/products/search").param("searchText", "rolex"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(0)));
+
+        mockMvc.perform(get("/api/products/brands"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0]").value("Omega"));
+    }
+
+
+
+    @Test
+    void listOutOfStock_returnsOnlyOutOfStockProducts() throws Exception {
+        createProduct("Seamaster", "Omega", 5);
+        createProduct("Submariner", "Rolex", 0);
+        Long hiddenId = createProduct("Speedmaster", "Omega", 0);
+        hideProduct(hiddenId);
+
+        // The in-stock Seamaster and the hidden Speedmaster are left out
+        mockMvc.perform(get("/api/admin/products/out-of-stock"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].name").value("Submariner"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    private void hideProduct(Long productId) throws Exception {
+        mockMvc.perform(delete("/api/admin/products/{id}", productId))
+                .andExpect(status().isNoContent());
     }
 
     private ResultActions createProductRequest(String body) throws Exception {

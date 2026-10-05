@@ -13,40 +13,51 @@ import com.eyatrooz.watch_store.product.entity.Inventory;
 
 public interface InventoryRepository extends JpaRepository<Inventory, Long> {
 
-    // Loads the inventory row and its product in one query (a join), instead of two lookups
+    // One product's inventory row with its product joined in; hidden products are skipped
+    @Query(value = """
+            SELECT i FROM Inventory i
+            WHERE i.product.id = :id AND i.product.isHidden = FALSE
+            """)
     @EntityGraph(attributePaths = "product")
-    Optional<Inventory> findByProductId(Long productId);
+    Optional<Inventory> findAvailableInventory(@Param("id") Long productId);
 
     // Only products that are in stock (quantity above zero), each with its product joined in
     @Query(value = """
             SELECT i FROM Inventory i JOIN FETCH i.product p
             WHERE i.quantity > 0
+            AND p.isHidden = FALSE
             """)
     Page<Inventory> listAvailableProducts(Pageable pageable);
 
     // In-stock products whose name or brand contains the text, ignoring case, each with its product joined in
     @Query("""
             SELECT i FROM Inventory i JOIN FETCH i.product p
-            WHERE i.quantity > 0
+            WHERE i.quantity > 0 AND p.isHidden = FALSE
                  AND (
                  LOWER(p.name) LIKE LOWER(CONCAT('%', :text, '%'))
                  OR LOWER(p.brand) LIKE LOWER(CONCAT('%', :text, '%'))
                  )
             """)
-    Page<Inventory> searchProduct(@Param("text") String text, Pageable pageable);
+    Page<Inventory> search(@Param("text") String text, Pageable pageable);
 
     // In-stock products of one brand (exact name, ignoring case), each with its product joined in
     @Query("""
             SELECT i FROM Inventory i JOIN FETCH i.product p
             WHERE i.quantity > 0
             AND LOWER(p.brand) = LOWER(:brand)
+            AND p.isHidden = FALSE
             """)
     Page<Inventory> filterProductByBrand(@Param("brand") String brand, Pageable pageable);
 
-    // Out-of-stock products (quantity is zero), each with its product joined in
+    // Out-of-stock products (quantity is zero) that are not hidden, each with its product joined in
     @Query(value = """
             SELECT i FROM Inventory i JOIN FETCH i.product p
             WHERE i.quantity = 0
+            AND p.isHidden = FALSE
             """)
     Page<Inventory> listOutOfStockProducts(Pageable pageable);
+
+
+
+
 }

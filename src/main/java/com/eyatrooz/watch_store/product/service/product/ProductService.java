@@ -35,7 +35,7 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public ProductDetail getProduct(Long productId){
-        var inventory = inventoryRepository.findByProductId(productId)
+        var inventory = inventoryRepository.findAvailableInventory(productId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product"));
 
         var images = productImageRepository.findByProduct_IdOrderByIdAsc(productId).stream()
@@ -57,15 +57,6 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ProductSummary> listOutOfStockProducts(int page, int size){
-        var inventories = inventoryRepository.listOutOfStockProducts(PageRequests.of(page, size, OLDEST_FIRST));
-
-        log.info("------ Out-of-stock products listed: page={}, size={}, count={} ------", page, size, inventories.getNumberOfElements());
-
-        return productSummaryAssembler.toSummaries(inventories);
-    }
-
-    @Transactional(readOnly = true)
     public PageResponse<ProductSummary> listProductsByBrand(String brand, int page, int size){
 
         var inventories = inventoryRepository.filterProductByBrand(brand.trim(), PageRequests.of(page, size, OLDEST_FIRST));
@@ -78,7 +69,7 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> search(String text, int page, int size){
-        var inventories = inventoryRepository.searchProduct(text.trim(), PageRequests.of(page, size, OLDEST_FIRST));
+        var inventories = inventoryRepository.search(text.trim(), PageRequests.of(page, size, OLDEST_FIRST));
 
         log.info("------ Products searched: searchText={}, page={}, size={}, count={} ------",
                 text.trim(), page, size, inventories.getNumberOfElements());

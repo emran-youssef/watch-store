@@ -1,18 +1,20 @@
 package com.eyatrooz.watch_store.product.service.product;
 
+import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
-import com.eyatrooz.watch_store.common.storage.StorageService;
 import com.eyatrooz.watch_store.product.dto.product.CreateProductRequest;
 import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
 import com.eyatrooz.watch_store.product.dto.product.UpdateProductRequest;
 import com.eyatrooz.watch_store.product.entity.Inventory;
 import com.eyatrooz.watch_store.product.entity.Product;
+import com.eyatrooz.watch_store.product.helpers.PageRequests;
+import com.eyatrooz.watch_store.product.helpers.ProductSummaryAssembler;
 import com.eyatrooz.watch_store.product.repository.InventoryRepository;
-import com.eyatrooz.watch_store.product.repository.ProductImageRepository;
 import com.eyatrooz.watch_store.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,10 +23,12 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AdminProductService {
 
+    // Product lists are ordered oldest first, by product id
+    private static final Sort OLDEST_FIRST = Sort.by("productId");
+
     private final ProductRepository productRepository;
     private final InventoryRepository inventoryRepository;
-    private final ProductImageRepository productImageRepository;
-    private final StorageService storageService;
+    private final ProductSummaryAssembler productSummaryAssembler;
 
 
     @Transactional
@@ -47,7 +51,7 @@ public class AdminProductService {
 
     @Transactional
     public ProductSummary update(Long productId, UpdateProductRequest request){
-        var inventory = inventoryRepository.findByProductId(productId)
+        var inventory = inventoryRepository.findAvailableInventory(productId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product"));
 
         var product = inventory.getProduct();
@@ -64,20 +68,23 @@ public class AdminProductService {
     }
 
 
+    @Transactional(readOnly = true)
+    public PageResponse<ProductSummary> listOutOfStockProducts(int page, int size){
+        var inventories = inventoryRepository.listOutOfStockProducts(PageRequests.of(page, size, OLDEST_FIRST));
+
+        log.info("------ Out-of-stock products listed: page={}, size={}, count={} ------", page, size, inventories.getNumberOfElements());
+
+        return productSummaryAssembler.toSummaries(inventories);
+    }
+
     @Transactional
-    public void delete(Long productId){
-        var inventory = inventoryRepository.findByProductId(productId)
+    public void hideProduct(Long productId){
+        var product = productRepository.findAvailableProduct(productId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product"));
 
-        // Images first: their rows reference the product, and their files live in storage
-        var images = productImageRepository.findByProduct_IdOrderByIdAsc(productId);
-        productImageRepository.deleteAll(images);
-        images.forEach(image -> storageService.delete(image.getImageUrl()));
+        product.setHidden(true);
 
-        inventoryRepository.delete(inventory);
-        productRepository.delete(inventory.getProduct());
-
-        log.info("------ Product deleted: id={}, images={} ------", productId, images.size());
+        log.info("------ Product hidden: id={} ------", productId);
     }
 
 }

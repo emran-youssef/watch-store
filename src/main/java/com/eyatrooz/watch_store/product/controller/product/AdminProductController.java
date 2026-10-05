@@ -5,7 +5,6 @@ import com.eyatrooz.watch_store.product.dto.product.CreateProductRequest;
 import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
 import com.eyatrooz.watch_store.product.dto.product.UpdateProductRequest;
 import com.eyatrooz.watch_store.product.service.product.AdminProductService;
-import com.eyatrooz.watch_store.product.service.product.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -26,29 +25,33 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminProductController {
 
     private final AdminProductService adminProductService;
-    private final ProductService productService;
 
     @GetMapping("/out-of-stock")
     public ResponseEntity<PageResponse<ProductSummary>> listOutOfStock(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size)
     {
-        return ResponseEntity.ok(productService.listOutOfStockProducts(page, size));
+        return ResponseEntity.ok(adminProductService.listOutOfStockProducts(page, size));
     }
 
     @PostMapping
-    public ResponseEntity<ProductSummary> create(@Valid @RequestBody CreateProductRequest request){
+    public ResponseEntity<ProductSummary> create(
+            @Valid @RequestBody CreateProductRequest request)
+    {
         return ResponseEntity.status(HttpStatus.CREATED).body(adminProductService.create(request));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ProductSummary> update(@PathVariable Long id, @Valid @RequestBody UpdateProductRequest request){
+    public ResponseEntity<ProductSummary> update(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateProductRequest request)
+    {
         return ResponseEntity.ok(adminProductService.update(id, request));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id){
-        adminProductService.delete(id);
+        adminProductService.hideProduct(id);
         return ResponseEntity.noContent().build();
     }
 }

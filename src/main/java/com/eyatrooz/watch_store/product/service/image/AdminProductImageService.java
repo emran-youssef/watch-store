@@ -27,7 +27,7 @@ public class AdminProductImageService {
 
     @Transactional
     public ProductImageResponse upload(Long productId, MultipartFile file){
-        var product = productRepository.findById(productId)
+        var product = productRepository.findAvailableProduct(productId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product"));
 
         ImageValidator.validate(file);
