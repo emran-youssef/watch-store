@@ -42,4 +42,11 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
             AND LOWER(p.brand) = LOWER(:brand)
             """)
     Page<Inventory> filterProductByBrand(@Param("brand") String brand, Pageable pageable);
+
+    // Out-of-stock products (quantity is zero), each with its product joined in
+    @Query(value = """
+            SELECT i FROM Inventory i JOIN FETCH i.product p
+            WHERE i.quantity = 0
+            """)
+    Page<Inventory> listOutOfStockProducts(Pageable pageable);
 }

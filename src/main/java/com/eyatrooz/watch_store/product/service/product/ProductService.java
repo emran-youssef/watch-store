@@ -59,6 +59,15 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
+    public PageResponse<ProductSummary> listOutOfStockProducts(int page, int size){
+        var inventories = inventoryRepository.listOutOfStockProducts(pageRequest(page, size));
+
+        log.info("------ Out-of-stock products listed: page={}, size={}, count={} ------", page, size, inventories.getNumberOfElements());
+
+        return toSummaries(inventories);
+    }
+
+    @Transactional(readOnly = true)
     public PageResponse<ProductSummary> listProductsByBrand(String brand, int page, int size){
 
         var inventories = inventoryRepository.filterProductByBrand(brand.trim(), pageRequest(page, size));

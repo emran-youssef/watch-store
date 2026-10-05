@@ -1,19 +1,23 @@
 package com.eyatrooz.watch_store.product.controller.product;
 
+import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.product.dto.product.CreateProductRequest;
 import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
 import com.eyatrooz.watch_store.product.dto.product.UpdateProductRequest;
 import com.eyatrooz.watch_store.product.service.product.AdminProductService;
+import com.eyatrooz.watch_store.product.service.product.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -22,6 +26,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminProductController {
 
     private final AdminProductService adminProductService;
+    private final ProductService productService;
+
+    @GetMapping("/out-of-stock")
+    public ResponseEntity<PageResponse<ProductSummary>> listOutOfStock(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size)
+    {
+        return ResponseEntity.ok(productService.listOutOfStockProducts(page, size));
+    }
 
     @PostMapping
     public ResponseEntity<ProductSummary> create(@Valid @RequestBody CreateProductRequest request){
