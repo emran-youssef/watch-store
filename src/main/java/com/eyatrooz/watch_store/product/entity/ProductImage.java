@@ -13,7 +13,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-// Only the URL is stored; the file lives in object storage. No back-reference on Product.
 @Entity
 @Table(name = "product_images")
 @Getter

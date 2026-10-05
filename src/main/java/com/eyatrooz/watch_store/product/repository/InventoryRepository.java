@@ -15,24 +15,31 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
 
     // Loads the inventory row and its product in one query (a join), instead of two lookups
     @EntityGraph(attributePaths = "product")
-    Optional<Inventory> findWithProductByProductId(Long productId);
+    Optional<Inventory> findByProductId(Long productId);
 
-    // One page of inventory rows, each with its product joined in: no extra query per product
-    @EntityGraph(attributePaths = "product")
-    Page<Inventory> findAllWithProductBy(Pageable pageable);
+    // Only products that are in stock (quantity above zero), each with its product joined in
+    @Query(value = """
+            SELECT i FROM Inventory i JOIN FETCH i.product p
+            WHERE i.quantity > 0
+            """)
+    Page<Inventory> listAvailableProducts(Pageable pageable);
 
-    // Products whose name or brand contains the text, ignoring case, each with its product joined in
+    // In-stock products whose name or brand contains the text, ignoring case, each with its product joined in
     @Query("""
             SELECT i FROM Inventory i JOIN FETCH i.product p
-            WHERE LOWER(p.name) LIKE LOWER(CONCAT('%', :text, '%'))
-               OR LOWER(p.brand) LIKE LOWER(CONCAT('%', :text, '%'))
+            WHERE i.quantity > 0
+                 AND (
+                 LOWER(p.name) LIKE LOWER(CONCAT('%', :text, '%'))
+                 OR LOWER(p.brand) LIKE LOWER(CONCAT('%', :text, '%'))
+                 )
             """)
-    Page<Inventory> searchWithProduct(@Param("text") String text, Pageable pageable);
+    Page<Inventory> searchProduct(@Param("text") String text, Pageable pageable);
 
-    // Products of one brand (exact name, ignoring case), each with its product joined in
+    // In-stock products of one brand (exact name, ignoring case), each with its product joined in
     @Query("""
             SELECT i FROM Inventory i JOIN FETCH i.product p
-            WHERE LOWER(p.brand) = LOWER(:brand)
+            WHERE i.quantity > 0
+            AND LOWER(p.brand) = LOWER(:brand)
             """)
-    Page<Inventory> findByBrandWithProduct(@Param("brand") String brand, Pageable pageable);
+    Page<Inventory> filterProductByBrand(@Param("brand") String brand, Pageable pageable);
 }

@@ -19,7 +19,7 @@ public class InventoryService {
 
     @Transactional
     public ProductSummary setQuantity(Long productId, UpdateInventoryRequest request){
-        var inventory = inventoryRepository.findWithProductByProductId(productId)
+        var inventory = inventoryRepository.findByProductId(productId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product"));
 
         int oldQuantity = inventory.getQuantity();
@@ -29,5 +29,6 @@ public class InventoryService {
 
         return ProductSummary.from(inventory.getProduct(), inventory.getQuantity());
     }
+
 
 }

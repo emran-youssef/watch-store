@@ -31,7 +31,7 @@ public class ProductController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size)
     {
-        return ResponseEntity.ok(productService.listProducts(page, size));
+        return ResponseEntity.ok(productService.listAvailableProducts(page, size));
     }
 
     @GetMapping("/brands")

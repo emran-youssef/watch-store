@@ -16,7 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Owner-only product management
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -48,7 +47,7 @@ public class AdminProductService {
 
     @Transactional
     public ProductSummary update(Long productId, UpdateProductRequest request){
-        var inventory = inventoryRepository.findWithProductByProductId(productId)
+        var inventory = inventoryRepository.findByProductId(productId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product"));
 
         var product = inventory.getProduct();
@@ -67,7 +66,7 @@ public class AdminProductService {
 
     @Transactional
     public void delete(Long productId){
-        var inventory = inventoryRepository.findWithProductByProductId(productId)
+        var inventory = inventoryRepository.findByProductId(productId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product"));
 
         // Images first: their rows reference the product, and their files live in storage

@@ -14,7 +14,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-// Owner-only product image management
 @Slf4j
 @Service
 @RequiredArgsConstructor

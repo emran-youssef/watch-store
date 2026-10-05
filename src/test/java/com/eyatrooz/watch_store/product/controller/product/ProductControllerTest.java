@@ -37,20 +37,19 @@ class ProductControllerTest extends IntegrationTest {
     // ---------- list ----------
 
     @Test
-    void list_returnsFirstPage() throws Exception {
+    void list_returnsOnlyInStockProducts() throws Exception {
         createProduct("Seamaster", "Omega", 5);
         createProduct("Submariner", "Rolex", 3);
         createProduct("Speedmaster", "Omega", 0);
 
         mockMvc.perform(get("/api/products"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content", hasSize(3)))
+                .andExpect(jsonPath("$.content", hasSize(2)))
                 .andExpect(jsonPath("$.content[0].name").value("Seamaster"))
                 .andExpect(jsonPath("$.content[1].name").value("Submariner"))
-                .andExpect(jsonPath("$.content[2].name").value("Speedmaster"))
                 .andExpect(jsonPath("$.page").value(0))
                 .andExpect(jsonPath("$.size").value(12))
-                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.totalPages").value(1));
     }
 
@@ -62,13 +61,12 @@ class ProductControllerTest extends IntegrationTest {
         createProduct("Submariner", "Rolex", 3);
         createProduct("Speedmaster", "Omega", 0);
 
-        // By brand, ignoring case
+        // By brand, ignoring case; the out-of-stock Speedmaster is left out
         mockMvc.perform(get("/api/products/search").param("searchText", "omega"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.content[0].name").value("Seamaster"))
-                .andExpect(jsonPath("$.content[1].name").value("Speedmaster"))
-                .andExpect(jsonPath("$.totalElements").value(2));
+                .andExpect(jsonPath("$.totalElements").value(1));
 
         // By part of the name
         mockMvc.perform(get("/api/products/search").param("searchText", "mari"))
@@ -120,12 +118,12 @@ class ProductControllerTest extends IntegrationTest {
         createProduct("Submariner", "Rolex", 3);
         createProduct("Speedmaster", "Omega", 0);
 
+        // The out-of-stock Speedmaster is left out
         mockMvc.perform(get("/api/products").param("brand", "omega"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.content[0].name").value("Seamaster"))
-                .andExpect(jsonPath("$.content[1].name").value("Speedmaster"))
-                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.totalPages").value(1));
     }
 }

@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-// Public catalog, read-only
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -38,7 +37,7 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public ProductDetail getProduct(Long productId){
-        var inventory = inventoryRepository.findWithProductByProductId(productId)
+        var inventory = inventoryRepository.findByProductId(productId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product"));
 
         var images = productImageRepository.findByProduct_IdOrderByIdAsc(productId).stream()
@@ -51,8 +50,8 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ProductSummary> listProducts(int page, int size){
-        var inventories = inventoryRepository.findAllWithProductBy(pageRequest(page, size));
+    public PageResponse<ProductSummary> listAvailableProducts(int page, int size){
+        var inventories = inventoryRepository.listAvailableProducts(pageRequest(page, size));
 
         log.info("------ Products listed: page={}, size={}, count={} ------", page, size, inventories.getNumberOfElements());
 
@@ -62,7 +61,7 @@ public class ProductService {
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> listProductsByBrand(String brand, int page, int size){
 
-        var inventories = inventoryRepository.findByBrandWithProduct(brand.trim(), pageRequest(page, size));
+        var inventories = inventoryRepository.filterProductByBrand(brand.trim(), pageRequest(page, size));
 
         log.info("------ Products listed by brand: brand={}, page={}, size={}, count={} ------",
                 brand.trim(), page, size, inventories.getNumberOfElements());
@@ -72,8 +71,7 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> search(String text, int page, int size){
-
-        var inventories = inventoryRepository.searchWithProduct(text.trim(), pageRequest(page, size));
+        var inventories = inventoryRepository.searchProduct(text.trim(), pageRequest(page, size));
 
         log.info("------ Products searched: searchText={}, page={}, size={}, count={} ------",
                 text.trim(), page, size, inventories.getNumberOfElements());
