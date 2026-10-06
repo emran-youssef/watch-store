@@ -26,4 +26,5 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     // One hidden product by id, used to restore it
     @Query("SELECT p FROM Product p WHERE p.id = :id AND p.isHidden = TRUE")
     Optional<Product> findHiddenProduct(@Param("id") Long id);
+
 }

@@ -3,6 +3,7 @@ package com.eyatrooz.watch_store.product.controller.product;
 import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.product.dto.product.ProductDetail;
 import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
+import com.eyatrooz.watch_store.product.enums.Gender;
 import com.eyatrooz.watch_store.product.service.product.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -27,25 +28,18 @@ public class ProductController {
     }
 
     @GetMapping
-    public ResponseEntity<PageResponse<ProductSummary>> listAllProducts(
+    public ResponseEntity<PageResponse<ProductSummary>> listProducts(
+            @RequestParam(required = false) String brand,
+            @RequestParam(required = false) Gender gender,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size)
     {
-        return ResponseEntity.ok(productService.listAvailableProducts(page, size));
+        return ResponseEntity.ok(productService.listAvailableProducts(brand, gender, page, size));
     }
 
     @GetMapping("/brands")
     public ResponseEntity<List<String>> brands(){
         return ResponseEntity.ok(productService.listBrands());
-    }
-
-    @GetMapping(params = "brand")
-    public ResponseEntity<PageResponse<ProductSummary>> listByBrand(
-            @RequestParam String brand,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "12") int size)
-    {
-        return ResponseEntity.ok(productService.listProductsByBrand(brand, page, size));
     }
 
     @GetMapping("/search")

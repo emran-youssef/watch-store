@@ -127,4 +127,37 @@ class ProductControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.totalPages").value(1));
     }
+
+    // ---------- list by gender ----------
+
+    @Test
+    void listByGender_returnsOnlyThatGender() throws Exception {
+        createProduct("Seamaster", "Omega", "MALE", 5);
+        createProduct("Constellation", "Omega", "FEMALE", 3);
+        createProduct("Datejust", "Rolex", "FEMALE", 0);
+
+        // The out-of-stock Datejust is left out
+        mockMvc.perform(get("/api/products").param("gender", "FEMALE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].name").value("Constellation"))
+                .andExpect(jsonPath("$.content[0].gender").value("FEMALE"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    // ---------- list by brand and gender ----------
+
+    @Test
+    void listByBrandAndGender_returnsOnlyProductsMatchingBoth() throws Exception {
+        createProduct("Seamaster", "Omega", "MALE", 5);
+        createProduct("Constellation", "Omega", "FEMALE", 3);
+        createProduct("Datejust", "Rolex", "FEMALE", 2);
+
+        // Omega alone would also match the Seamaster, and FEMALE alone the Datejust
+        mockMvc.perform(get("/api/products").param("brand", "omega").param("gender", "FEMALE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].name").value("Constellation"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
 }
