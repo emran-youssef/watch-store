@@ -111,8 +111,8 @@ class AdminProductControllerTest extends IntegrationTest {
         mockMvc.perform(get("/api/admin/products/hidden"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(2)))
-                .andExpect(jsonPath("$.content[0].name").value("Seamaster"))
-                .andExpect(jsonPath("$.content[1].name").value("Speedmaster"))
+                .andExpect(jsonPath("$.content[0].name").value("Speedmaster"))
+                .andExpect(jsonPath("$.content[1].name").value("Seamaster"))
                 .andExpect(jsonPath("$.totalElements").value(2));
     }
 

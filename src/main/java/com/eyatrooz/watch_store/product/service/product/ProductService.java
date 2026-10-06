@@ -24,8 +24,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ProductService {
 
-    // Product lists are ordered oldest first, by product id
-    private static final Sort OLDEST_FIRST = Sort.by("productId");
+    // Product lists are ordered newest first, by product id
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "productId");
 
     private final InventoryRepository inventoryRepository;
     private final ProductRepository productRepository;
@@ -49,7 +49,7 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> listAvailableProducts(int page, int size){
-        var inventories = inventoryRepository.listAvailableProducts(PageRequests.of(page, size, OLDEST_FIRST));
+        var inventories = inventoryRepository.listAvailableProducts(PageRequests.of(page, size, NEWEST_FIRST));
 
         log.info("------ Products listed: page={}, size={}, count={} ------", page, size, inventories.getNumberOfElements());
 
@@ -59,7 +59,7 @@ public class ProductService {
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> listProductsByBrand(String brand, int page, int size){
 
-        var inventories = inventoryRepository.filterProductByBrand(brand.trim(), PageRequests.of(page, size, OLDEST_FIRST));
+        var inventories = inventoryRepository.filterProductByBrand(brand.trim(), PageRequests.of(page, size, NEWEST_FIRST));
 
         log.info("------ Products listed by brand: brand={}, page={}, size={}, count={} ------",
                 brand.trim(), page, size, inventories.getNumberOfElements());
@@ -69,7 +69,7 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> search(String text, int page, int size){
-        var inventories = inventoryRepository.search(text.trim(), PageRequests.of(page, size, OLDEST_FIRST));
+        var inventories = inventoryRepository.search(text.trim(), PageRequests.of(page, size, NEWEST_FIRST));
 
         log.info("------ Products searched: searchText={}, page={}, size={}, count={} ------",
                 text.trim(), page, size, inventories.getNumberOfElements());

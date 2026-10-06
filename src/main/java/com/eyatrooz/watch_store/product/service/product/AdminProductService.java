@@ -23,8 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AdminProductService {
 
-    // Product lists are ordered oldest first, by product id
-    private static final Sort OLDEST_FIRST = Sort.by("productId");
+    // Product lists are ordered newest first, by product id
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "productId");
 
     private final ProductRepository productRepository;
     private final InventoryRepository inventoryRepository;
@@ -75,16 +75,17 @@ public class AdminProductService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> listOutOfStockProducts(int page, int size){
-        var inventories = inventoryRepository.listOutOfStockProducts(PageRequests.of(page, size, OLDEST_FIRST));
+        var inventories = inventoryRepository.listOutOfStockProducts(PageRequests.of(page, size, NEWEST_FIRST));
 
-        log.info("------ Out-of-stock products listed: page={}, size={}, count={} ------", page, size, inventories.getNumberOfElements());
+        log.info("------ Out-of-stock products listed: page={}, size={}, count={} ------",
+                page, size, inventories.getNumberOfElements());
 
         return productSummaryAssembler.toSummaries(inventories);
     }
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> listHiddenProducts(int page, int size){
-        var inventories = inventoryRepository.listHiddenProducts(PageRequests.of(page, size, OLDEST_FIRST));
+        var inventories = inventoryRepository.listHiddenProducts(PageRequests.of(page, size, NEWEST_FIRST));
 
         log.info("------ Hidden products listed: page={}, size={}, count={} ------",
                 page, size, inventories.getNumberOfElements());
