@@ -4,6 +4,7 @@ import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.product.dto.product.ProductDetail;
 import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
 import com.eyatrooz.watch_store.product.enums.Gender;
+import com.eyatrooz.watch_store.product.enums.Movement;
 import com.eyatrooz.watch_store.product.enums.ProductSort;
 import com.eyatrooz.watch_store.product.service.product.ProductService;
 import lombok.RequiredArgsConstructor;
@@ -32,11 +33,12 @@ public class ProductController {
     public ResponseEntity<PageResponse<ProductSummary>> listProducts(
             @RequestParam(required = false) String brand,
             @RequestParam(required = false) Gender gender,
+            @RequestParam(required = false) Movement movement,
             @RequestParam(required = false) ProductSort sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size)
     {
-        return ResponseEntity.ok(productService.listAvailableProducts(brand, gender, sort, page, size));
+        return ResponseEntity.ok(productService.listAvailableProducts(brand, gender, movement, sort, page, size));
     }
 
     @GetMapping("/featured")

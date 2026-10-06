@@ -163,6 +163,23 @@ class ProductControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.totalElements").value(1));
     }
 
+    // ---------- list by movement ----------
+
+    @Test
+    void listByMovement_returnsOnlyThatMovement() throws Exception {
+        createProductWithMovement("Seamaster", "MECHANICAL", 5);
+        createProductWithMovement("F-91W", "QUARTZ", 5);
+        createProductWithMovement("Speedmaster", "MECHANICAL", 0);
+
+        // The out-of-stock Speedmaster is left out
+        mockMvc.perform(get("/api/products").param("movement", "MECHANICAL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].name").value("Seamaster"))
+                .andExpect(jsonPath("$.content[0].movement").value("MECHANICAL"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
     // ---------- list sorted by price ----------
 
     @Test
@@ -221,6 +238,16 @@ class ProductControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$[2].name").value("Seamaster"))
                 .andExpect(jsonPath("$[3].name").value("Speedmaster"))
                 .andExpect(jsonPath("$[4].name").value("Presage"));
+    }
+
+    private void createProductWithMovement(String name, String movement, int quantity) throws Exception {
+        mockMvc.perform(post("/api/admin/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "name": "%s", "brand": "Omega", "price": "249.00", "gender": "MALE", "movement": "%s",
+                                  "color": "Black", "caseSize": "40.0", "initialQuantity": %d }
+                                """.formatted(name, movement, quantity)))
+                .andExpect(status().isCreated());
     }
 
     private void createProductWithPrice(String name, String price, int quantity) throws Exception {

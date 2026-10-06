@@ -7,6 +7,7 @@ import com.eyatrooz.watch_store.product.dto.image.ProductImageResponse;
 import com.eyatrooz.watch_store.product.dto.product.ProductDetail;
 import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
 import com.eyatrooz.watch_store.product.enums.Gender;
+import com.eyatrooz.watch_store.product.enums.Movement;
 import com.eyatrooz.watch_store.product.enums.ProductSort;
 import com.eyatrooz.watch_store.product.helpers.PageRequests;
 import com.eyatrooz.watch_store.product.helpers.ProductSummaryAssembler;
@@ -46,18 +47,19 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ProductSummary> listAvailableProducts(String brand, Gender gender, ProductSort sort, int page, int size){
-        // A missing or blank brand means all brands, a missing gender means both
+    public PageResponse<ProductSummary> listAvailableProducts(
+            String brand, Gender gender, Movement movement, ProductSort sort, int page, int size){
+        // A missing or blank brand means all brands, a missing gender means both, a missing movement means any
         String brandFilter = (brand == null || brand.isBlank()) ? null : brand.trim();
 
         // A missing sort means newest first
         ProductSort productSort = (sort == null) ? ProductSort.NEWEST : sort;
 
         var inventories = inventoryRepository.listAvailableProducts(
-                brandFilter, gender, productSort.name(), PageRequests.of(page, size, Sort.unsorted()));
+                brandFilter, gender, movement, productSort.name(), PageRequests.of(page, size, Sort.unsorted()));
 
-        log.info("------ Products listed: brand={}, gender={}, sort={}, page={}, size={}, count={} ------",
-                brandFilter, gender, productSort, page, size, inventories.getNumberOfElements());
+        log.info("------ Products listed: brand={}, gender={}, movement={}, sort={}, page={}, size={}, count={} ------",
+                brandFilter, gender, movement, productSort, page, size, inventories.getNumberOfElements());
 
         return productSummaryAssembler.toSummaries(inventories);
     }
