@@ -67,11 +67,16 @@ public abstract class IntegrationTest {
         return idFrom(response);
     }
 
-    // Creates a product through the admin API and returns its id
+    // Creates a men's product through the admin API and returns its id
     protected Long createProduct(String name, String brand, int quantity) throws Exception {
+        return createProduct(name, brand, "MALE", quantity);
+    }
+
+    // Creates a product of the given gender ("MALE" or "FEMALE") through the admin API and returns its id
+    protected Long createProduct(String name, String brand, String gender, int quantity) throws Exception {
         String response = mockMvc.perform(post("/api/admin/products")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(productJson(name, brand, quantity)))
+                        .content(productJson(name, brand, gender, quantity)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
 
@@ -79,10 +84,14 @@ public abstract class IntegrationTest {
     }
 
     protected static String productJson(String name, String brand, int quantity){
+        return productJson(name, brand, "MALE", quantity);
+    }
+
+    protected static String productJson(String name, String brand, String gender, int quantity){
         return """
-                { "name": "%s", "brand": "%s", "price": "249.00", "movement": "QUARTZ",
+                { "name": "%s", "brand": "%s", "price": "249.00", "gender": "%s", "movement": "QUARTZ",
                   "color": "Black", "caseSize": "40.0", "initialQuantity": %d }
-                """.formatted(name, brand, quantity);
+                """.formatted(name, brand, gender, quantity);
     }
 
     protected static Long idFrom(String json){

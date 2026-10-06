@@ -1,5 +1,6 @@
 package com.eyatrooz.watch_store.product.dto.product;
 
+import com.eyatrooz.watch_store.product.enums.Gender;
 import com.eyatrooz.watch_store.product.enums.Movement;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -9,7 +10,6 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
-// Full replacement of the product's fields (PUT). Stock is changed through the inventory endpoint.
 public record UpdateProductRequest(
 
         @NotBlank(message = "Please enter the product name")
@@ -24,6 +24,9 @@ public record UpdateProductRequest(
         @DecimalMin(value = "0.00", message = "Price can't be negative")
         @Digits(integer = 8, fraction = 2, message = "Price can have at most 8 digits and 2 decimals")
         BigDecimal price,
+
+        @NotNull(message = "Please choose the gender")
+        Gender gender,
 
         @NotNull(message = "Please choose the movement")
         Movement movement,

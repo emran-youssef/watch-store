@@ -2,6 +2,7 @@ package com.eyatrooz.watch_store.product.entity;
 
 import java.math.BigDecimal;
 
+import com.eyatrooz.watch_store.product.enums.Gender;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -44,10 +45,16 @@ public class Product {
 	private BigDecimal price;
 
 	@Setter
-	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(nullable = false, length = 20)
 	private Movement movement;
+
+    @Setter
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "gender", length = 10, nullable = true)
+    private Gender gender;
 
 	@Setter
 	@Column(nullable = false, length = 50)
@@ -57,16 +64,17 @@ public class Product {
 	@Column(name = "case_size", nullable = false, precision = 4, scale = 1)
 	private BigDecimal caseSize;
 
-	private Product(String name, String brand, BigDecimal price, Movement movement, String color, BigDecimal caseSize) {
+	private Product(String name, String brand, BigDecimal price, Gender gender, Movement movement, String color, BigDecimal caseSize) {
 		this.name = name;
 		this.brand = brand;
 		this.price = price;
+        this.gender = gender;
 		this.movement = movement;
 		this.color = color;
 		this.caseSize = caseSize;
 	}
 
-	public static Product create(String name, String brand, BigDecimal price, Movement movement, String color, BigDecimal caseSize) {
-		return new Product(name, brand, price, movement, color, caseSize);
+	public static Product create(String name, String brand, BigDecimal price,Gender gender, Movement movement, String color, BigDecimal caseSize) {
+		return new Product(name, brand, price, gender, movement, color, caseSize);
 	}
 }

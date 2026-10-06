@@ -28,6 +28,7 @@ class AdminProductControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.name").value("Seamaster 300"))
                 .andExpect(jsonPath("$.brand").value("Omega"))
                 .andExpect(jsonPath("$.price").value("249.00"))
+                .andExpect(jsonPath("$.gender").value("MALE"))
                 .andExpect(jsonPath("$.movement").value("QUARTZ"))
                 .andExpect(jsonPath("$.color").value("Black"))
                 .andExpect(jsonPath("$.caseSize").value("40.0"))
@@ -42,7 +43,7 @@ class AdminProductControllerTest extends IntegrationTest {
         Long productId = createProduct("Seamaster 300", "Omega", 5);
 
         updateProduct(productId, """
-                { "name": "Speedmaster", "brand": "Omega", "price": "5300.00", "movement": "MECHANICAL",
+                { "name": "Speedmaster", "brand": "Omega", "price": "5300.00", "gender": "FEMALE", "movement": "MECHANICAL",
                   "color": "Silver", "caseSize": "42.0" }
                 """)
                 .andExpect(status().isOk())
@@ -50,6 +51,7 @@ class AdminProductControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.name").value("Speedmaster"))
                 .andExpect(jsonPath("$.brand").value("Omega"))
                 .andExpect(jsonPath("$.price").value("5300.00"))
+                .andExpect(jsonPath("$.gender").value("FEMALE"))
                 .andExpect(jsonPath("$.movement").value("MECHANICAL"))
                 .andExpect(jsonPath("$.color").value("Silver"))
                 .andExpect(jsonPath("$.caseSize").value("42.0"))

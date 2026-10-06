@@ -27,6 +27,7 @@ class ProductControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.name").value("Seamaster 300"))
                 .andExpect(jsonPath("$.brand").value("Omega"))
                 .andExpect(jsonPath("$.price").value("249.00"))
+                .andExpect(jsonPath("$.gender").value("MALE"))
                 .andExpect(jsonPath("$.movement").value("QUARTZ"))
                 .andExpect(jsonPath("$.color").value("Black"))
                 .andExpect(jsonPath("$.caseSize").value("40.0"))

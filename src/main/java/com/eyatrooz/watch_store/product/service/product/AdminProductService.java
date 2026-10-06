@@ -35,9 +35,13 @@ public class AdminProductService {
     public ProductSummary create(CreateProductRequest request){
 
         var product = Product.create(
-                request.name().trim(), request.brand().trim(),
-                request.price(), request.movement(),
-                request.color().trim(), request.caseSize()
+                request.name().trim(),
+                request.brand().trim(),
+                request.price(),
+                request.gender(),
+                request.movement(),
+                request.color().trim(),
+                request.caseSize()
         );
 
         var savedProduct = productRepository.save(product);
@@ -58,6 +62,7 @@ public class AdminProductService {
         product.setName(request.name().trim());
         product.setBrand(request.brand().trim());
         product.setPrice(request.price());
+        product.setGender(request.gender());
         product.setMovement(request.movement());
         product.setColor(request.color().trim());
         product.setCaseSize(request.caseSize());
