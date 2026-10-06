@@ -7,6 +7,7 @@ import com.eyatrooz.watch_store.product.dto.image.ProductImageResponse;
 import com.eyatrooz.watch_store.product.dto.product.ProductDetail;
 import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
 import com.eyatrooz.watch_store.product.enums.Gender;
+import com.eyatrooz.watch_store.product.enums.ProductSort;
 import com.eyatrooz.watch_store.product.helpers.PageRequests;
 import com.eyatrooz.watch_store.product.helpers.ProductSummaryAssembler;
 import com.eyatrooz.watch_store.product.repository.InventoryRepository;
@@ -24,9 +25,6 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class ProductService {
-
-    // Product lists are ordered newest first, by product id
-    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "productId");
 
     private final ProductRepository productRepository;
     private final InventoryRepository inventoryRepository;
@@ -48,15 +46,18 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ProductSummary> listAvailableProducts(String brand, Gender gender, int page, int size){
-        // A missing or blank brand means all brands; a missing gender means both
+    public PageResponse<ProductSummary> listAvailableProducts(String brand, Gender gender, ProductSort sort, int page, int size){
+        // A missing or blank brand means all brands, a missing gender means both
         String brandFilter = (brand == null || brand.isBlank()) ? null : brand.trim();
 
-        var inventories = inventoryRepository.listAvailableProducts(
-                brandFilter, gender, PageRequests.of(page, size, NEWEST_FIRST));
+        // A missing sort means newest first
+        ProductSort productSort = (sort == null) ? ProductSort.NEWEST : sort;
 
-        log.info("------ Products listed: brand={}, gender={}, page={}, size={}, count={} ------",
-                brandFilter, gender, page, size, inventories.getNumberOfElements());
+        var inventories = inventoryRepository.listAvailableProducts(
+                brandFilter, gender, productSort.name(), PageRequests.of(page, size, Sort.unsorted()));
+
+        log.info("------ Products listed: brand={}, gender={}, sort={}, page={}, size={}, count={} ------",
+                brandFilter, gender, productSort, page, size, inventories.getNumberOfElements());
 
         return productSummaryAssembler.toSummaries(inventories);
     }
@@ -73,7 +74,7 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> search(String text, int page, int size){
-        var inventories = inventoryRepository.search(text.trim(), PageRequests.of(page, size, NEWEST_FIRST));
+        var inventories = inventoryRepository.search(text.trim(), PageRequests.of(page, size, ProductSort.NEWEST_FIRST));
 
         log.info("------ Products searched: searchText={}, page={}, size={}, count={} ------",
                 text.trim(), page, size, inventories.getNumberOfElements());

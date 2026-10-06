@@ -163,6 +163,40 @@ class ProductControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.totalElements").value(1));
     }
 
+    // ---------- list sorted by price ----------
+
+    @Test
+    void listSortedByPriceDesc_returnsMostExpensiveFirst() throws Exception {
+        createProductWithPrice("Speedmaster", "300.00", 5);
+        createProductWithPrice("Daytona", "900.00", 5);
+        createProductWithPrice("Seamaster", "300.00", 5);
+
+        // At the same price the newer Seamaster comes before the Speedmaster
+        mockMvc.perform(get("/api/products").param("gender", "MALE").param("sort", "PRICE_DESC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(3)))
+                .andExpect(jsonPath("$.content[0].name").value("Daytona"))
+                .andExpect(jsonPath("$.content[1].name").value("Seamaster"))
+                .andExpect(jsonPath("$.content[2].name").value("Speedmaster"))
+                .andExpect(jsonPath("$.totalElements").value(3));
+    }
+
+    @Test
+    void listSortedByPriceAsc_returnsCheapestFirst() throws Exception {
+        createProductWithPrice("Speedmaster", "300.00", 5);
+        createProductWithPrice("Daytona", "900.00", 5);
+        createProductWithPrice("Seamaster", "300.00", 5);
+
+        // At the same price the newer Seamaster comes before the Speedmaster
+        mockMvc.perform(get("/api/products").param("gender", "MALE").param("sort", "PRICE_ASC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(3)))
+                .andExpect(jsonPath("$.content[0].name").value("Seamaster"))
+                .andExpect(jsonPath("$.content[1].name").value("Speedmaster"))
+                .andExpect(jsonPath("$.content[2].name").value("Daytona"))
+                .andExpect(jsonPath("$.totalElements").value(3));
+    }
+
     // ---------- featured ----------
 
     @Test

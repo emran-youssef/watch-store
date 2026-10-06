@@ -23,17 +23,22 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
     @EntityGraph(attributePaths = "product")
     Optional<Inventory> findAvailableInventory(@Param("id") Long productId);
 
-    // In-stock products, optionally narrowed to one brand (exact name, ignoring case) and/or one gender.
-    // A null brand or gender means "don't filter on it". Each with its product joined in
+    // The customer's product list: in-stock products, optionally filtered by brand and/or gender (null = no filter),
+    // sorted by price ('PRICE_DESC' or 'PRICE_ASC') or newest first by default. Each with its product joined in
     @Query(value = """
             SELECT i FROM Inventory i JOIN FETCH i.product p
             WHERE i.quantity > 0
             AND p.isHidden = FALSE
             AND (:brand IS NULL OR LOWER(p.brand) = LOWER(:brand))
             AND (:gender IS NULL OR p.gender = :gender)
+            ORDER BY
+                CASE WHEN :sort = 'PRICE_DESC' THEN p.price END DESC,
+                CASE WHEN :sort = 'PRICE_ASC' THEN p.price END ASC,
+                p.id DESC
             """)
     Page<Inventory> listAvailableProducts(
-            @Param("brand") String brand, @Param("gender") Gender gender, Pageable pageable);
+            @Param("brand") String brand, @Param("gender") Gender gender,
+            @Param("sort") String sort, Pageable pageable);
 
     // The 5 most expensive in-stock products (same price: newest first), each with its product joined in
     @Query("""
