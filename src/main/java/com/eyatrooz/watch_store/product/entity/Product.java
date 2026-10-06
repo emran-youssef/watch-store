@@ -53,7 +53,7 @@ public class Product {
     @Setter
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(name = "gender", length = 10, nullable = true)
+    @Column(name = "gender", length = 10, nullable = false)
     private Gender gender;
 
 	@Setter
@@ -64,7 +64,8 @@ public class Product {
 	@Column(name = "case_size", nullable = false, precision = 4, scale = 1)
 	private BigDecimal caseSize;
 
-	private Product(String name, String brand, BigDecimal price, Gender gender, Movement movement, String color, BigDecimal caseSize) {
+	private Product(
+            String name, String brand, BigDecimal price, Gender gender, Movement movement, String color, BigDecimal caseSize) {
 		this.name = name;
 		this.brand = brand;
 		this.price = price;
@@ -74,7 +75,8 @@ public class Product {
 		this.caseSize = caseSize;
 	}
 
-	public static Product create(String name, String brand, BigDecimal price,Gender gender, Movement movement, String color, BigDecimal caseSize) {
+	public static Product create(
+            String name, String brand, BigDecimal price,Gender gender, Movement movement, String color, BigDecimal caseSize) {
 		return new Product(name, brand, price, gender, movement, color, caseSize);
 	}
 }
