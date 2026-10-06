@@ -1,5 +1,6 @@
 package com.eyatrooz.watch_store.product.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import com.eyatrooz.watch_store.product.enums.Gender;
@@ -33,6 +34,16 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
             """)
     Page<Inventory> listAvailableProducts(
             @Param("brand") String brand, @Param("gender") Gender gender, Pageable pageable);
+
+    // The 5 most expensive in-stock products (same price: newest first), each with its product joined in
+    @Query("""
+            SELECT i FROM Inventory i JOIN FETCH i.product p
+            WHERE i.quantity > 0
+            AND p.isHidden = FALSE
+            ORDER BY p.price DESC, p.id DESC
+            LIMIT 5
+            """)
+    List<Inventory> listMostExpensiveProducts();
 
     // In-stock products whose name or brand contains the text, ignoring case, each with its product joined in
     @Query("""

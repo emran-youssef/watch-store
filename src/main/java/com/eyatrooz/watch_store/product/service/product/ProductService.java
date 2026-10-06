@@ -61,6 +61,16 @@ public class ProductService {
         return productSummaryAssembler.toSummaries(inventories);
     }
 
+    // The home page's featured products: the 5 most expensive in-stock ones
+    @Transactional(readOnly = true)
+    public List<ProductSummary> listFeaturedProducts(){
+        var inventories = inventoryRepository.listMostExpensiveProducts();
+
+        log.info("------ Featured products listed: count={} ------", inventories.size());
+
+        return productSummaryAssembler.toSummaries(inventories);
+    }
+
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> search(String text, int page, int size){
         var inventories = inventoryRepository.search(text.trim(), PageRequests.of(page, size, NEWEST_FIRST));

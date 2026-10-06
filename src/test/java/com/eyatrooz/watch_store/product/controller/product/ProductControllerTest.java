@@ -3,6 +3,7 @@ package com.eyatrooz.watch_store.product.controller.product;
 import com.eyatrooz.watch_store.support.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 
 import java.util.List;
 
@@ -11,6 +12,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -159,5 +161,41 @@ class ProductControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.content[0].name").value("Constellation"))
                 .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    // ---------- featured ----------
+
+    @Test
+    void featured_returnsTheFiveMostExpensiveInStockProducts() throws Exception {
+        createProductWithPrice("F-91W", "100.00", 5);
+        createProductWithPrice("Speedmaster", "300.00", 5);
+        createProductWithPrice("Seamaster", "300.00", 5);
+        createProductWithPrice("Daytona", "900.00", 5);
+        createProductWithPrice("Nautilus", "1000.00", 0);
+        createProductWithPrice("Submariner", "500.00", 5);
+        createProductWithPrice("Presage", "200.00", 5);
+        createProductWithPrice("Tank", "150.00", 5);
+
+        // The out-of-stock Nautilus is left out; at the same price the newer Seamaster comes before the Speedmaster;
+        // the Tank and the F-91W are sixth and seventh, so they don't make the five
+        mockMvc.perform(get("/api/products/featured"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(5)))
+                .andExpect(jsonPath("$[0].name").value("Daytona"))
+                .andExpect(jsonPath("$[0].price").value("900.00"))
+                .andExpect(jsonPath("$[1].name").value("Submariner"))
+                .andExpect(jsonPath("$[2].name").value("Seamaster"))
+                .andExpect(jsonPath("$[3].name").value("Speedmaster"))
+                .andExpect(jsonPath("$[4].name").value("Presage"));
+    }
+
+    private void createProductWithPrice(String name, String price, int quantity) throws Exception {
+        mockMvc.perform(post("/api/admin/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "name": "%s", "brand": "Omega", "price": "%s", "gender": "MALE", "movement": "QUARTZ",
+                                  "color": "Black", "caseSize": "40.0", "initialQuantity": %d }
+                                """.formatted(name, price, quantity)))
+                .andExpect(status().isCreated());
     }
 }

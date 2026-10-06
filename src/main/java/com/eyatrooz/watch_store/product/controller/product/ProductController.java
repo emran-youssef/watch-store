@@ -37,6 +37,11 @@ public class ProductController {
         return ResponseEntity.ok(productService.listAvailableProducts(brand, gender, page, size));
     }
 
+    @GetMapping("/featured")
+    public ResponseEntity<List<ProductSummary>> featured(){
+        return ResponseEntity.ok(productService.listFeaturedProducts());
+    }
+
     @GetMapping("/brands")
     public ResponseEntity<List<String>> brands(){
         return ResponseEntity.ok(productService.listBrands());
