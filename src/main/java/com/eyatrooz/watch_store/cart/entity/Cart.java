@@ -43,4 +43,12 @@ public class Cart {
 	void onCreate() {
 		dateCreated = Instant.now();
 	}
+
+    public void addCartItem(CartItem item) {
+        items.add(item);
+    }
+
+    public void removeCartItem(CartItem item) {
+        items.remove(item);
+    }
 }
