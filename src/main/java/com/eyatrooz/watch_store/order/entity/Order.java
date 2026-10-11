@@ -25,9 +25,17 @@ public class Order {
 	@GeneratedValue(strategy = GenerationType.UUID)
 	private UUID id;
 
+	// Empty for a guest order
 	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "user_id", nullable = false)
+	@JoinColumn(name = "user_id")
 	private User user;
+
+	// Both set for a guest order, both empty for a customer's
+	@Column(name = "guest_full_name", length = 200)
+	private String guestFullName;
+
+	@Column(name = "guest_email")
+	private String guestEmail;
 
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
@@ -72,10 +80,13 @@ public class Order {
 	// The builder offers only these values: the status and payment method are set here
 	@Builder
 	private Order(
-			User user, String deliveryCity, String deliveryStreet, String deliveryBuildingNumber,
+			User user, String guestFullName, String guestEmail,
+			String deliveryCity, String deliveryStreet, String deliveryBuildingNumber,
 			String deliveryNotes, String phone, BigDecimal total)
     {
 		this.user = user;
+		this.guestFullName = guestFullName;
+		this.guestEmail = guestEmail;
 		this.deliveryCity = deliveryCity;
 		this.deliveryStreet = deliveryStreet;
 		this.deliveryBuildingNumber = deliveryBuildingNumber;
