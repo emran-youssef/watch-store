@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -35,18 +36,31 @@ public class OrderPlacementHelper {
     }
 
     // The stock check and the decrease are one statement per product; 0 means there was not enough.
-    // Always in the same product order, so two orders for the same products can't block each other on stock
+    // Always in the same product order, so two orders for the same products can't block each other on stock.
+    // Every product is tried before rejecting, so one message names all the short ones
     public void decreaseStock(List<RequestedProduct> requestedProducts){
         var sorted = requestedProducts.stream()
                 .sorted(Comparator.comparing(requested -> requested.product().getId()))
                 .toList();
 
+        List<String> shortProducts = new ArrayList<>();
         for (RequestedProduct requested : sorted) {
             var product = requested.product();
             int decreased = inventoryRepository.decreaseStock(product.getId(), requested.quantity());
             if (decreased == 0)
-                throw new ApiException(ErrorType.OUT_OF_STOCK, "Not enough stock for " + product.getName());
+                shortProducts.add(product.getName());
         }
+
+        if (!shortProducts.isEmpty())
+            throw new ApiException(ErrorType.OUT_OF_STOCK, "Not enough stock for " + joinNames(shortProducts));
+    }
+
+    // msg will be like: "Casio", "Casio and Seiko", "Casio, Seiko and Rolex"
+    private static String joinNames(List<String> names){
+        if (names.size() == 1)
+            return names.get(0);
+
+        return String.join(", ", names.subList(0, names.size() - 1)) + " and " + names.get(names.size() - 1);
     }
 
     // Each product's current price times its quantity, added up

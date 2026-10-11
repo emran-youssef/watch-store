@@ -158,6 +158,31 @@ class OrderControllerTest extends OrderTestSupport {
     }
 
     @Test
+    void placeOrder_twoProductsShort_namesBothInOneMessage() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long inStockId = createProduct("Seamaster", "Omega", 5);
+        Long firstShortId = createProduct("Speedmaster", "Omega", 2);
+        Long secondShortId = createProduct("Constellation", "Omega", 2);
+        putInCart(userId, inStockId, 1);
+        putInCart(userId, firstShortId, 2);
+        putInCart(userId, secondShortId, 2);
+
+        // Stock of both drops after they went into the cart
+        setStock(firstShortId, 1);
+        setStock(secondShortId, 1);
+
+        placeOrder(userId, ORDER_WITH_NEW_ADDRESS)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("OUT_OF_STOCK"))
+                .andExpect(jsonPath("$.message").value("Not enough stock for Speedmaster and Constellation"));
+
+        assertThat(stockOf(inStockId)).isEqualTo(5);
+        assertThat(stockOf(firstShortId)).isEqualTo(1);
+        assertThat(stockOf(secondShortId)).isEqualTo(1);
+        assertThat(countOrders()).isZero();
+    }
+
+    @Test
     void placeOrder_twoCustomersAndOneUnitLeft_onlyOneOrderIsPlaced() throws Exception {
         Long firstUserId = registerCustomer("sara@example.com");
         Long secondUserId = registerCustomer("omar@example.com");
