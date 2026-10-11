@@ -44,13 +44,13 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
             @Param("brand") String brand, @Param("gender") Gender gender, @Param("movement") Movement movement,
             @Param("sort") String sort, Pageable pageable);
 
-    // The 5 most expensive in-stock products (same price: newest first), each with its product joined in
+    // The 6 most expensive in-stock products (same price: newest first), each with its product joined in
     @Query("""
             SELECT i FROM Inventory i JOIN FETCH i.product p
             WHERE i.quantity > 0
             AND p.isHidden = FALSE
             ORDER BY p.price DESC, p.id DESC
-            LIMIT 5
+            LIMIT 6
             """)
     List<Inventory> listMostExpensiveProducts();
 

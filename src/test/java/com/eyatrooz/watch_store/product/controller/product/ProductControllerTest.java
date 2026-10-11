@@ -217,7 +217,7 @@ class ProductControllerTest extends IntegrationTest {
     // ---------- featured ----------
 
     @Test
-    void featured_returnsTheFiveMostExpensiveInStockProducts() throws Exception {
+    void featured_returnsTheSixMostExpensiveInStockProducts() throws Exception {
         createProductWithPrice("F-91W", "100.00", 5);
         createProductWithPrice("Speedmaster", "300.00", 5);
         createProductWithPrice("Seamaster", "300.00", 5);
@@ -228,16 +228,17 @@ class ProductControllerTest extends IntegrationTest {
         createProductWithPrice("Tank", "150.00", 5);
 
         // The out-of-stock Nautilus is left out; at the same price the newer Seamaster comes before the Speedmaster;
-        // the Tank and the F-91W are sixth and seventh, so they don't make the five
+        // the F-91W is seventh, so it doesn't make the six
         mockMvc.perform(get("/api/products/featured"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(5)))
+                .andExpect(jsonPath("$", hasSize(6)))
                 .andExpect(jsonPath("$[0].name").value("Daytona"))
                 .andExpect(jsonPath("$[0].price").value("900.00"))
                 .andExpect(jsonPath("$[1].name").value("Submariner"))
                 .andExpect(jsonPath("$[2].name").value("Seamaster"))
                 .andExpect(jsonPath("$[3].name").value("Speedmaster"))
-                .andExpect(jsonPath("$[4].name").value("Presage"));
+                .andExpect(jsonPath("$[4].name").value("Presage"))
+                .andExpect(jsonPath("$[5].name").value("Tank"));
     }
 
     private void createProductWithMovement(String name, String movement, int quantity) throws Exception {

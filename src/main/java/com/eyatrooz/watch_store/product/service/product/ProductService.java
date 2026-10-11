@@ -64,7 +64,7 @@ public class ProductService {
         return productSummaryAssembler.toSummaries(inventories);
     }
 
-    // The home page's featured products: the 5 most expensive in-stock ones
+    // The home page's featured products: the 6 most expensive in-stock ones
     @Transactional(readOnly = true)
     public List<ProductSummary> listFeaturedProducts(){
         var inventories = inventoryRepository.listMostExpensiveProducts();
