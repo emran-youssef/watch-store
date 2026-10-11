@@ -29,7 +29,7 @@ public class OrderController {
     @GetMapping
     public ResponseEntity<PageResponse<OrderSummary>> list(
             @RequestParam Long userId,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size){
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "5") int size){
         return ResponseEntity.ok(orderService.listOrders(userId, page, size));
     }
 
