@@ -1,0 +1,89 @@
+package com.eyatrooz.watch_store.order.service;
+
+import com.eyatrooz.watch_store.common.error.ErrorType;
+import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.order.dto.GuestOrderItemRequest;
+import com.eyatrooz.watch_store.order.dto.GuestPlaceOrderRequest;
+import com.eyatrooz.watch_store.order.dto.OrderDetail;
+import com.eyatrooz.watch_store.order.entity.Order;
+import com.eyatrooz.watch_store.order.helpers.OrderPlacementHelper;
+import com.eyatrooz.watch_store.order.helpers.RequestedProduct;
+import com.eyatrooz.watch_store.order.repository.OrderRepository;
+import com.eyatrooz.watch_store.product.entity.Product;
+import com.eyatrooz.watch_store.product.repository.ProductRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class GuestOrderService {
+
+    private final OrderRepository orderRepository;
+    private final ProductRepository productRepository;
+    private final OrderPlacementHelper orderPlacementHelper;
+
+    // An order from a visitor without an account. Any failure undoes everything: stock and order
+    @Transactional
+    public OrderDetail placeOrder(GuestPlaceOrderRequest request){
+
+        // The products come from the guest's browser, so each one is looked up here
+        var productIds = request.items().stream().map(GuestOrderItemRequest::productId).toList();
+        Map<Long, Product> products = productRepository.findAllById(productIds).stream()
+                .collect(Collectors.toMap(Product::getId, Function.identity()));
+
+        var requestedProducts = request.items().stream()
+                .map(item -> {
+                    var product = products.get(item.productId());
+                    if (product == null)
+                        throw new ApiException(ErrorType.NOT_FOUND, "Product not found");
+                    return new RequestedProduct(product, item.quantity());
+                })
+                .toList();
+
+        orderPlacementHelper.rejectHiddenProducts(requestedProducts);
+        orderPlacementHelper.decreaseStock(requestedProducts);
+
+        var total = orderPlacementHelper.total(requestedProducts);
+        var address = request.address();
+
+        var order = Order.builder()
+                .guestFullName(request.fullName().trim())
+                .guestEmail(request.email())
+                .deliveryCity(address.city().trim())
+                .deliveryStreet(address.street().trim())
+                .deliveryBuildingNumber(orderPlacementHelper.trimToNull(address.buildingNumber()))
+                .deliveryNotes(orderPlacementHelper.trimToNull(address.notes()))
+                .phone(request.phone().trim())
+                .total(total)
+                .build();
+
+        orderPlacementHelper.addItems(order, requestedProducts);
+
+        // Saves the order and its items
+        orderRepository.save(order);
+
+        log.info("------ Guest order placed: id={}, items={}, total={} ------",
+                order.getId(), requestedProducts.size(), total);
+
+        return OrderDetail.from(order);
+    }
+
+    // A guest's order by its id
+    @Transactional(readOnly = true)
+    public OrderDetail getOrder(UUID orderId){
+        var order = orderRepository.findByIdAndUserIsNull(orderId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
+
+        log.info("------ Guest order fetched: id={} ------", orderId);
+
+        return OrderDetail.from(order);
+    }
+}
