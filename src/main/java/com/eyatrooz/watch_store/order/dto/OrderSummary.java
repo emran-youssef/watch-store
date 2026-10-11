@@ -1,0 +1,26 @@
+package com.eyatrooz.watch_store.order.dto;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+
+import com.eyatrooz.watch_store.order.entity.Order;
+import com.eyatrooz.watch_store.order.entity.OrderItem;
+import com.eyatrooz.watch_store.order.enums.OrderStatus;
+import com.eyatrooz.watch_store.order.enums.PaymentMethod;
+
+// One order in the "my orders" list
+public record OrderSummary(
+        UUID id, OrderStatus status, PaymentMethod paymentMethod, Instant createdAt,
+        int itemCount, BigDecimal total
+) {
+
+    // itemCount is the number of pieces: 2 of one watch and 1 of another is 3
+    public static OrderSummary from(Order order) {
+        int itemCount = order.getItems().stream().mapToInt(OrderItem::getQuantity).sum();
+
+        return new OrderSummary(
+                order.getId(), order.getStatus(), order.getPaymentMethod(), order.getCreatedAt(),
+                itemCount, order.getTotal());
+    }
+}
