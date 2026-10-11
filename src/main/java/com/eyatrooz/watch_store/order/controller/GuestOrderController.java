@@ -1,0 +1,31 @@
+package com.eyatrooz.watch_store.order.controller;
+
+import com.eyatrooz.watch_store.order.dto.GuestPlaceOrderRequest;
+import com.eyatrooz.watch_store.order.dto.OrderDetail;
+import com.eyatrooz.watch_store.order.service.GuestOrderService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
+// Orders from visitors without an account: no userId and, later, no login
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api/guest/orders")
+public class GuestOrderController {
+
+    private final GuestOrderService guestOrderService;
+
+    @PostMapping
+    public ResponseEntity<OrderDetail> placeOrder(@Valid @RequestBody GuestPlaceOrderRequest request){
+        return ResponseEntity.status(HttpStatus.CREATED).body(guestOrderService.placeOrder(request));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<OrderDetail> get(@PathVariable UUID id){
+        return ResponseEntity.ok(guestOrderService.getOrder(id));
+    }
+}

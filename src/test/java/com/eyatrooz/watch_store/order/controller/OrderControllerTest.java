@@ -1,0 +1,253 @@
+package com.eyatrooz.watch_store.order.controller;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class OrderControllerTest extends OrderTestSupport {
+
+    // ---------- place order ----------
+
+    @Test
+    void placeOrder_withSavedAddress_returns201_decreasesStock_andEmptiesTheCart() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long addressId = createAddress(userId);
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 2);
+
+        placeOrder(userId, orderWithAddressId(addressId))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isString())
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.paymentMethod").value("CASH"))
+                .andExpect(jsonPath("$.createdAt").isString())
+                .andExpect(jsonPath("$.cancelledBy").value(nullValue()))
+                .andExpect(jsonPath("$.total").value("498.00"))
+                .andExpect(jsonPath("$.phone").value(PHONE))
+                .andExpect(jsonPath("$.deliveryAddress.city").value("Amman"))
+                .andExpect(jsonPath("$.deliveryAddress.street").value("Rainbow Street"))
+                .andExpect(jsonPath("$.deliveryAddress.buildingNumber").value("12"))
+                .andExpect(jsonPath("$.deliveryAddress.notes").value("Second floor"))
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].productId").value(productId))
+                .andExpect(jsonPath("$.items[0].productName").value("Seamaster"))
+                .andExpect(jsonPath("$.items[0].quantity").value(2))
+                .andExpect(jsonPath("$.items[0].unitPrice").value("249.00"));
+
+        assertThat(stockOf(productId)).isEqualTo(3);
+        getCart(userId).andExpect(jsonPath("$.items", hasSize(0)));
+    }
+
+    @Test
+    void placeOrder_withNewAddress_andSave_addsTheAddressToTheCustomer() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 1);
+
+        placeOrder(userId, """
+                { "newAddress": %s, "saveAddress": true, "phone": "%s" }
+                """.formatted(ADDRESS, PHONE))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.deliveryAddress.city").value("Amman"));
+
+        listAddresses(userId)
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].city").value("Amman"))
+                .andExpect(jsonPath("$[0].street").value("Rainbow Street"));
+    }
+
+    @Test
+    void placeOrder_withNewAddress_withoutSave_addsNoAddress() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 1);
+
+        placeOrder(userId, ORDER_WITH_NEW_ADDRESS)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.deliveryAddress.city").value("Amman"))
+                .andExpect(jsonPath("$.deliveryAddress.street").value("Rainbow Street"));
+
+        listAddresses(userId).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void placeOrder_savePhone_replacesTheProfilePhone_onlyWhenAsked() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+
+        // A different phone without "save": the order has it, the profile keeps its own
+        putInCart(userId, productId, 1);
+        placeOrder(userId, """
+                { "newAddress": %s, "phone": "0799999999" }
+                """.formatted(ADDRESS))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.phone").value("0799999999"));
+
+        getProfile(userId).andExpect(jsonPath("$.phone").value(PHONE));
+
+        // The same with "save": the profile now has the new phone
+        putInCart(userId, productId, 1);
+        placeOrder(userId, """
+                { "newAddress": %s, "phone": "0799999999", "savePhone": true }
+                """.formatted(ADDRESS))
+                .andExpect(status().isCreated());
+
+        getProfile(userId).andExpect(jsonPath("$.phone").value("0799999999"));
+    }
+
+    @Test
+    void placeOrder_withoutProfile_returns409() throws Exception {
+        Long userId = registerUser("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 1);
+
+        placeOrder(userId, ORDER_WITH_NEW_ADDRESS)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("PROFILE_REQUIRED"))
+                .andExpect(jsonPath("$.message").value("Please complete your profile before placing an order"));
+
+        assertThat(stockOf(productId)).isEqualTo(5);
+    }
+
+    @Test
+    void placeOrder_withEmptyCart_returns409() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+
+        placeOrder(userId, ORDER_WITH_NEW_ADDRESS)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("EMPTY_CART"))
+                .andExpect(jsonPath("$.message").value("Your cart is empty"));
+    }
+
+    @Test
+    void placeOrder_notEnoughStock_rejectsTheWholeOrder_andDecreasesNothing() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long inStockId = createProduct("Seamaster", "Omega", 5);
+        Long shortId = createProduct("Speedmaster", "Omega", 2);
+        putInCart(userId, inStockId, 2);
+        putInCart(userId, shortId, 2);
+
+        // Stock drops after the product went into the cart
+        setStock(shortId, 1);
+
+        placeOrder(userId, ORDER_WITH_NEW_ADDRESS)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("OUT_OF_STOCK"))
+                .andExpect(jsonPath("$.message").value("Not enough stock for Speedmaster"));
+
+        // The first product's decrease was undone with the rest
+        assertThat(stockOf(inStockId)).isEqualTo(5);
+        assertThat(stockOf(shortId)).isEqualTo(1);
+        assertThat(countOrders()).isZero();
+        getCart(userId).andExpect(jsonPath("$.items", hasSize(2)));
+    }
+
+    @Test
+    void placeOrder_twoCustomersAndOneUnitLeft_onlyOneOrderIsPlaced() throws Exception {
+        Long firstUserId = registerCustomer("sara@example.com");
+        Long secondUserId = registerCustomer("omar@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 1);
+        putInCart(firstUserId, productId, 1);
+        putInCart(secondUserId, productId, 1);
+
+        // Both requests wait at the latch, then go at the same moment
+        var start = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        List<Future<Integer>> results = new ArrayList<>();
+
+        for (Long userId : List.of(firstUserId, secondUserId))
+            results.add(executor.submit(() -> {
+                start.await();
+                return placeOrder(userId, ORDER_WITH_NEW_ADDRESS).andReturn().getResponse().getStatus();
+            }));
+
+        start.countDown();
+
+        List<Integer> statuses = new ArrayList<>();
+        for (Future<Integer> result : results)
+            statuses.add(result.get(30, TimeUnit.SECONDS));
+        executor.shutdown();
+
+        assertThat(statuses).containsExactlyInAnyOrder(201, 409);
+        assertThat(stockOf(productId)).isZero();
+        assertThat(countOrders()).isEqualTo(1);
+    }
+
+    @Test
+    void placeOrder_keepsThePriceAndName_afterTheProductIsEdited() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 2);
+        String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+
+        mockMvc.perform(put("/api/admin/products/{id}", productId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "name": "Seamaster 300", "brand": "Omega", "price": "999.00", "gender": "MALE",
+                                  "movement": "QUARTZ", "color": "Black", "caseSize": "40.0" }
+                                """))
+                .andExpect(status().isOk());
+
+        getOrder(userId, orderId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].productName").value("Seamaster"))
+                .andExpect(jsonPath("$.items[0].unitPrice").value("249.00"))
+                .andExpect(jsonPath("$.total").value("498.00"));
+    }
+
+    // ---------- get one order ----------
+
+    @Test
+    void get_returnsTheCustomersOwnOrder_andHidesItFromAnotherCustomer() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long otherUserId = registerCustomer("omar@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 1);
+        String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+
+        getOrder(userId, orderId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(orderId))
+                .andExpect(jsonPath("$.items", hasSize(1)));
+
+        getOrder(otherUserId, orderId)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.type").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("Couldn't find this order"));
+    }
+
+    // ---------- helpers ----------
+
+    private static String orderWithAddressId(Long addressId){
+        return """
+                { "addressId": %d, "phone": "%s" }
+                """.formatted(addressId, PHONE);
+    }
+
+    private ResultActions getOrder(Long userId, String orderId) throws Exception {
+        return mockMvc.perform(get("/api/orders/{id}", orderId).param("userId", userId.toString()));
+    }
+
+    private ResultActions listAddresses(Long userId) throws Exception {
+        return mockMvc.perform(get("/api/addresses").param("userId", userId.toString()));
+    }
+
+    private ResultActions getProfile(Long userId) throws Exception {
+        return mockMvc.perform(get("/api/profile").param("userId", userId.toString()));
+    }
+}

@@ -1,0 +1,103 @@
+package com.eyatrooz.watch_store.order.controller;
+
+import com.eyatrooz.watch_store.support.IntegrationTest;
+import com.jayway.jsonpath.JsonPath;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+// The steps the customer and guest order tests share
+abstract class OrderTestSupport extends IntegrationTest {
+
+    protected static final String PHONE = "0791234567";
+
+    protected static final String ADDRESS = """
+            { "city": "Amman", "street": "Rainbow Street", "buildingNumber": "12", "notes": "Second floor" }
+            """;
+
+    // A customer's order with a new address that is not saved
+    protected static final String ORDER_WITH_NEW_ADDRESS = """
+            { "newAddress": %s, "phone": "%s" }
+            """.formatted(ADDRESS, PHONE);
+
+    protected void createProfile(Long userId) throws Exception {
+        mockMvc.perform(post("/api/profile").param("userId", userId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "firstName": "Sara", "lastName": "Haddad", "phone": "%s" }
+                                """.formatted(PHONE)))
+                .andExpect(status().isCreated());
+    }
+
+    // A customer who can place an order: registered, with a profile
+    protected Long registerCustomer(String email) throws Exception {
+        Long userId = registerUser(email);
+        createProfile(userId);
+        return userId;
+    }
+
+    // Saves an address for the customer and returns its id
+    protected Long createAddress(Long userId) throws Exception {
+        String response = mockMvc.perform(post("/api/addresses").param("userId", userId.toString())
+                        .contentType(MediaType.APPLICATION_JSON).content(ADDRESS))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        return idFrom(response);
+    }
+
+    protected void putInCart(Long userId, Long productId, int quantity) throws Exception {
+        mockMvc.perform(post("/api/cart/items").param("userId", userId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "productId": %d, "quantity": %d }
+                                """.formatted(productId, quantity)))
+                .andExpect(status().isOk());
+    }
+
+    protected ResultActions getCart(Long userId) throws Exception {
+        return mockMvc.perform(get("/api/cart").param("userId", userId.toString()));
+    }
+
+    // The owner sets a product's stock to an exact number
+    protected void setStock(Long productId, int quantity) throws Exception {
+        mockMvc.perform(put("/api/admin/products/{id}/inventory", productId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "quantity": %d }
+                                """.formatted(quantity)))
+                .andExpect(status().isOk());
+    }
+
+    protected ResultActions placeOrder(Long userId, String body) throws Exception {
+        return mockMvc.perform(post("/api/orders").param("userId", userId.toString())
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    // Places an order that must succeed and returns its id
+    protected String placeOrderId(Long userId, String body) throws Exception {
+        String response = placeOrder(userId, body)
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        return JsonPath.read(response, "$.id");
+    }
+
+    protected ResultActions placeGuestOrder(String body) throws Exception {
+        return mockMvc.perform(post("/api/guest/orders")
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    protected int stockOf(Long productId){
+        return jdbcTemplate.queryForObject(
+                "SELECT quantity FROM inventory WHERE product_id = ?", Integer.class, productId);
+    }
+
+    protected int countOrders(){
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM orders", Integer.class);
+    }
+}

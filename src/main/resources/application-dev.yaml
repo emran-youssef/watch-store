@@ -6,6 +6,10 @@ spring:
     url: jdbc:mysql://localhost:${DB_PORT:3307}/${DB_NAME:watch_store}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+  # Colored console output, on the dev machine only
+  output:
+    ansi:
+      enabled: ALWAYS
 
 # Actuator
 management:
