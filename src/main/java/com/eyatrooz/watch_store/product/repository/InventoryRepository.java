@@ -94,5 +94,13 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
     // Used when placing an order, so two customers can't both buy the last unit
     int decreaseStock(@Param("productId") Long productId, @Param("quantity") int quantity);
 
+    @Modifying
+    @Query("""
+            UPDATE Inventory i
+            SET i.quantity = i.quantity + :quantity
+            WHERE i.product.id = :productId
+            """)
+    // Used when an order is cancelled, to give its stock back
+    int increaseStock(@Param("productId") Long productId, @Param("quantity") int quantity);
 
 }

@@ -278,6 +278,82 @@ class OrderControllerTest extends OrderTestSupport {
                 .andExpect(jsonPath("$.message").value("Couldn't find this order"));
     }
 
+    // ---------- cancel ----------
+
+    @Test
+    void cancel_inTheWindow_cancelsTheOrder_andGivesTheStockBack() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 2);
+        String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+
+        assertThat(stockOf(productId)).isEqualTo(3);
+
+        cancelOrder(userId, orderId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(orderId))
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.cancelledBy").value("CUSTOMER"));
+
+        assertThat(stockOf(productId)).isEqualTo(5);
+
+        // The saved order says the same as the answer
+        getOrder(userId, orderId)
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.cancelledBy").value("CUSTOMER"));
+    }
+
+    @Test
+    void cancel_afterTheWindow_returns409_andKeepsTheStock() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 2);
+        String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+
+        // The window is 10 seconds, so an order placed 11 seconds ago is too late
+        makeOrdersOlder(11);
+
+        cancelOrder(userId, orderId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("CANCEL_WINDOW_CLOSED"))
+                .andExpect(jsonPath("$.message").value("The time to cancel this order has ended"));
+
+        assertThat(stockOf(productId)).isEqualTo(3);
+    }
+
+    @Test
+    void cancel_twice_givesTheStockBackOnlyOnce() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 2);
+        String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+
+        cancelOrder(userId, orderId).andExpect(status().isOk());
+
+        cancelOrder(userId, orderId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("INVALID_STATUS_TRANSITION"))
+                .andExpect(jsonPath("$.message").value("This order can no longer be cancelled"));
+
+        assertThat(stockOf(productId)).isEqualTo(5);
+    }
+
+    @Test
+    void cancel_anotherCustomersOrder_returns404_andChangesNothing() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long otherUserId = registerCustomer("omar@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 2);
+        String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+
+        cancelOrder(otherUserId, orderId)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.type").value("NOT_FOUND"));
+
+        assertThat(stockOf(productId)).isEqualTo(3);
+        getOrder(userId, orderId).andExpect(jsonPath("$.status").value("PENDING"));
+    }
+
     // ---------- helpers ----------
 
     private static String orderWithAddressId(Long addressId){

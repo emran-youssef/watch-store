@@ -29,4 +29,9 @@ public class GuestOrderController {
     public ResponseEntity<OrderDetail> get(@PathVariable UUID id){
         return ResponseEntity.ok(guestOrderService.getOrder(id));
     }
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<OrderDetail> cancel(@PathVariable UUID id){
+        return ResponseEntity.ok(guestOrderService.cancelOrder(id));
+    }
 }

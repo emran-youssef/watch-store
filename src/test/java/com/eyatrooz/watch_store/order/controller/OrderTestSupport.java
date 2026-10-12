@@ -92,6 +92,15 @@ abstract class OrderTestSupport extends IntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
+    protected ResultActions cancelOrder(Long userId, String orderId) throws Exception {
+        return mockMvc.perform(post("/api/orders/{id}/cancel", orderId).param("userId", userId.toString()));
+    }
+
+    // Moves every order's creation time back, so its cancel window is over without waiting
+    protected void makeOrdersOlder(int seconds){
+        jdbcTemplate.update("UPDATE orders SET created_at = DATE_SUB(created_at, INTERVAL ? SECOND)", seconds);
+    }
+
     protected int stockOf(Long productId){
         return jdbcTemplate.queryForObject(
                 "SELECT quantity FROM inventory WHERE product_id = ?", Integer.class, productId);

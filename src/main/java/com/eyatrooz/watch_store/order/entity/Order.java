@@ -105,4 +105,10 @@ public class Order {
 	public void addOrderItem(OrderItem item) {
 		items.add(item);
 	}
+
+	// Sets the cancel on this object only; the database row is changed by OrderRepository.cancelIfPending
+	public void markCancelled(CancelledBy cancelledBy) {
+		this.status = OrderStatus.CANCELLED;
+		this.cancelledBy = cancelledBy;
+	}
 }

@@ -9,6 +9,7 @@ import java.time.Instant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -105,7 +106,63 @@ class GuestOrderControllerTest extends OrderTestSupport {
                 .andExpect(jsonPath("$.message").value("Couldn't find this order"));
     }
 
+    // ---------- cancel and confirm ----------
+
+    @Test
+    void cancel_inTheWindow_givesTheStockBack_andCantCancelACustomersOrder() throws Exception {
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        String guestOrderId = placeGuestOrderId(guestOrder(item(productId, 2)));
+
+        assertThat(stockOf(productId)).isEqualTo(3);
+
+        cancelGuestOrder(guestOrderId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(guestOrderId))
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.cancelledBy").value("CUSTOMER"));
+
+        assertThat(stockOf(productId)).isEqualTo(5);
+
+        // A registered customer's order can't be cancelled through the guest link
+        Long userId = registerCustomer("omar@example.com");
+        putInCart(userId, productId, 1);
+        String customerOrderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+
+        cancelGuestOrder(customerOrderId)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.type").value("NOT_FOUND"));
+
+        assertThat(stockOf(productId)).isEqualTo(4);
+    }
+
+    @Test
+    void cancel_afterTheWindow_returns409_andKeepsTheStock() throws Exception {
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        String guestOrderId = placeGuestOrderId(guestOrder(item(productId, 2)));
+
+        makeOrdersOlder(11);
+
+        cancelGuestOrder(guestOrderId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("CANCEL_WINDOW_CLOSED"));
+
+        assertThat(stockOf(productId)).isEqualTo(3);
+    }
+
     // ---------- helpers ----------
+
+    // Places a guest order that must succeed and returns its id
+    private String placeGuestOrderId(String body) throws Exception {
+        String response = placeGuestOrder(body)
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        return JsonPath.read(response, "$.id");
+    }
+
+    private ResultActions cancelGuestOrder(String orderId) throws Exception {
+        return mockMvc.perform(post("/api/guest/orders/{id}/cancel", orderId));
+    }
 
     private static String item(Long productId, int quantity){
         return """

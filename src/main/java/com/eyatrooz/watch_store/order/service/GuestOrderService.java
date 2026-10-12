@@ -7,10 +7,13 @@ import com.eyatrooz.watch_store.order.dto.request.GuestPlaceOrderRequest;
 import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.PlacedOrder;
 import com.eyatrooz.watch_store.order.entity.Order;
+import com.eyatrooz.watch_store.order.entity.OrderItem;
+import com.eyatrooz.watch_store.order.enums.CancelledBy;
 import com.eyatrooz.watch_store.order.helpers.OrderPlacementHelper;
 import com.eyatrooz.watch_store.order.helpers.RequestedProduct;
 import com.eyatrooz.watch_store.order.repository.OrderRepository;
 import com.eyatrooz.watch_store.product.entity.Product;
+import com.eyatrooz.watch_store.product.repository.InventoryRepository;
 import com.eyatrooz.watch_store.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +21,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -30,6 +35,7 @@ public class GuestOrderService {
 
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
+    private final InventoryRepository inventoryRepository;
     private final OrderPlacementHelper orderPlacementHelper;
 
     @Value("${app.order.cancel-window-seconds}")
@@ -88,6 +94,36 @@ public class GuestOrderService {
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
 
         log.info("------ Guest order fetched: id={} ------", orderId);
+
+        return OrderDetail.from(order);
+    }
+
+    @Transactional
+    // The guest cancels their order in the cancel window; the stock of every item is given back
+    public OrderDetail cancelOrder(UUID orderId){
+        var order = orderRepository.findByIdAndUserIsNull(orderId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
+
+        // An order created at 12:00:00 with a 10 seconds window can be cancelled until 12:00:10
+        var cancelWindowEndsAt = order.getCreatedAt().plusSeconds(cancelWindowSeconds);
+        if (Instant.now().isAfter(cancelWindowEndsAt))
+            throw new ApiException(ErrorType.CANCEL_WINDOW_CLOSED, "The time to cancel this order has ended");
+
+        // A guest's cancel is saved as CUSTOMER: the only two values are CUSTOMER and OWNER
+        int cancelled = orderRepository.cancelIfPending(orderId, CancelledBy.CUSTOMER);
+        if (cancelled == 0)
+            throw new ApiException(ErrorType.INVALID_STATUS_TRANSITION, "This order can no longer be cancelled");
+
+        order.markCancelled(CancelledBy.CUSTOMER);
+
+        var sorted = order.getItems().stream()
+                .sorted(Comparator.comparing(item -> item.getProduct().getId()))
+                .toList();
+
+        for (OrderItem item : sorted)
+            inventoryRepository.increaseStock(item.getProduct().getId(), item.getQuantity());
+
+        log.info("------ Order cancelled by guest: id={}, items={} ------", orderId, sorted.size());
 
         return OrderDetail.from(order);
     }
