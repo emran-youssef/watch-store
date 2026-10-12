@@ -1,9 +1,11 @@
 package com.eyatrooz.watch_store.order.controller;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -233,6 +235,26 @@ class OrderControllerTest extends OrderTestSupport {
                 .andExpect(jsonPath("$.items[0].productName").value("Seamaster"))
                 .andExpect(jsonPath("$.items[0].unitPrice").value("249.00"))
                 .andExpect(jsonPath("$.total").value("498.00"));
+    }
+
+    @Test
+    void placeOrder_returnsTheCancelWindow() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 1);
+
+        String response = placeOrder(userId, ORDER_WITH_NEW_ADDRESS)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andReturn().getResponse().getContentAsString();
+
+        Instant createdAt = Instant.parse(JsonPath.read(response, "$.createdAt"));
+        Instant cancelWindowEndsAt = Instant.parse(JsonPath.read(response, "$.cancelWindowEndsAt"));
+        Instant serverTime = Instant.parse(JsonPath.read(response, "$.serverTime"));
+
+        // The window is 10 seconds: an order created at 12:00:00 can be cancelled until 12:00:10
+        assertThat(cancelWindowEndsAt).isEqualTo(createdAt.plusSeconds(10));
+        assertThat(serverTime).isAfterOrEqualTo(createdAt);
     }
 
     // ---------- get one order ----------

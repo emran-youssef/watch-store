@@ -5,6 +5,7 @@ import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.order.dto.request.GuestOrderItemRequest;
 import com.eyatrooz.watch_store.order.dto.request.GuestPlaceOrderRequest;
 import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
+import com.eyatrooz.watch_store.order.dto.response.PlacedOrder;
 import com.eyatrooz.watch_store.order.entity.Order;
 import com.eyatrooz.watch_store.order.helpers.OrderPlacementHelper;
 import com.eyatrooz.watch_store.order.helpers.RequestedProduct;
@@ -13,6 +14,7 @@ import com.eyatrooz.watch_store.product.entity.Product;
 import com.eyatrooz.watch_store.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,9 +32,12 @@ public class GuestOrderService {
     private final ProductRepository productRepository;
     private final OrderPlacementHelper orderPlacementHelper;
 
+    @Value("${app.order.cancel-window-seconds}")
+    private int cancelWindowSeconds;
+
     // An order from a visitor without an account. Any failure undoes everything: stock and order
     @Transactional
-    public OrderDetail placeOrder(GuestPlaceOrderRequest request){
+    public PlacedOrder placeOrder(GuestPlaceOrderRequest request){
 
         // The products come from the guest's browser, so each one is looked up here
         var productIds = request.items().stream().map(GuestOrderItemRequest::productId).toList();
@@ -73,7 +78,7 @@ public class GuestOrderService {
         log.info("------ Guest order placed: id={}, items={}, total={} ------",
                 order.getId(), requestedProducts.size(), total);
 
-        return OrderDetail.from(order);
+        return PlacedOrder.from(order, cancelWindowSeconds);
     }
 
     // A guest's order by its id

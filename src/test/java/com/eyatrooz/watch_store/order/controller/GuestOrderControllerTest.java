@@ -4,6 +4,8 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.Instant;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -56,6 +58,24 @@ class GuestOrderControllerTest extends OrderTestSupport {
         assertThat(stockOf(inStockId)).isEqualTo(5);
         assertThat(stockOf(shortId)).isEqualTo(1);
         assertThat(countOrders()).isZero();
+    }
+
+    @Test
+    void placeOrder_returnsTheCancelWindow() throws Exception {
+        Long productId = createProduct("Seamaster", "Omega", 5);
+
+        String response = placeGuestOrder(guestOrder(item(productId, 1)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andReturn().getResponse().getContentAsString();
+
+        Instant createdAt = Instant.parse(JsonPath.read(response, "$.createdAt"));
+        Instant cancelWindowEndsAt = Instant.parse(JsonPath.read(response, "$.cancelWindowEndsAt"));
+        Instant serverTime = Instant.parse(JsonPath.read(response, "$.serverTime"));
+
+        // The window is 10 seconds: an order created at 12:00:00 can be cancelled until 12:00:10
+        assertThat(cancelWindowEndsAt).isEqualTo(createdAt.plusSeconds(10));
+        assertThat(serverTime).isAfterOrEqualTo(createdAt);
     }
 
     // ---------- get one order ----------

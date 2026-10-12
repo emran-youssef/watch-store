@@ -7,6 +7,7 @@ import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.OrderSummary;
+import com.eyatrooz.watch_store.order.dto.response.PlacedOrder;
 import com.eyatrooz.watch_store.order.dto.request.PlaceOrderRequest;
 import com.eyatrooz.watch_store.order.entity.Order;
 import com.eyatrooz.watch_store.order.helpers.OrderPlacementHelper;
@@ -17,6 +18,7 @@ import com.eyatrooz.watch_store.user.repository.AddressRepository;
 import com.eyatrooz.watch_store.user.repository.ProfileRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,9 +37,12 @@ public class CustomerOrderService {
     private final CartItemRepository cartItemRepository;
     private final OrderPlacementHelper orderPlacementHelper;
 
+    @Value("${app.order.cancel-window-seconds}")
+    private int cancelWindowSeconds;
+
     @Transactional
     // Turns the customer's cart into an order.
-    public OrderDetail placeOrder(Long userId, PlaceOrderRequest request){
+    public PlacedOrder placeOrder(Long userId, PlaceOrderRequest request){
 
         var profile = profileRepository.findById(userId)
                 .orElseThrow(()-> new ApiException(
@@ -91,7 +96,7 @@ public class CustomerOrderService {
         log.info("------ Order placed: id={}, userId={}, items={}, total={} ------",
                 order.getId(), userId, requestedProducts.size(), total);
 
-        return OrderDetail.from(order);
+        return PlacedOrder.from(order, cancelWindowSeconds);
     }
 
     // One of the customer's own orders

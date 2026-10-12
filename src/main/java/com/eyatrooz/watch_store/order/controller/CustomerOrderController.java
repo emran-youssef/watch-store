@@ -3,6 +3,7 @@ package com.eyatrooz.watch_store.order.controller;
 import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.OrderSummary;
+import com.eyatrooz.watch_store.order.dto.response.PlacedOrder;
 import com.eyatrooz.watch_store.order.dto.request.PlaceOrderRequest;
 import com.eyatrooz.watch_store.order.service.CustomerOrderService;
 import jakarta.validation.Valid;
@@ -21,7 +22,7 @@ public class CustomerOrderController {
     private final CustomerOrderService orderService;
 
     @PostMapping
-    public ResponseEntity<OrderDetail> placeOrder(
+    public ResponseEntity<PlacedOrder> placeOrder(
             @RequestParam Long userId, @Valid @RequestBody PlaceOrderRequest request){
         return ResponseEntity.status(HttpStatus.CREATED).body(orderService.placeOrder(userId, request));
     }

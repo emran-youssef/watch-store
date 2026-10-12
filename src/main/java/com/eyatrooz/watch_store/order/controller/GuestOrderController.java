@@ -2,6 +2,7 @@ package com.eyatrooz.watch_store.order.controller;
 
 import com.eyatrooz.watch_store.order.dto.request.GuestPlaceOrderRequest;
 import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
+import com.eyatrooz.watch_store.order.dto.response.PlacedOrder;
 import com.eyatrooz.watch_store.order.service.GuestOrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +21,7 @@ public class GuestOrderController {
     private final GuestOrderService guestOrderService;
 
     @PostMapping
-    public ResponseEntity<OrderDetail> placeOrder(@Valid @RequestBody GuestPlaceOrderRequest request){
+    public ResponseEntity<PlacedOrder> placeOrder(@Valid @RequestBody GuestPlaceOrderRequest request){
         return ResponseEntity.status(HttpStatus.CREATED).body(guestOrderService.placeOrder(request));
     }
 

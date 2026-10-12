@@ -28,6 +28,11 @@ spring:
       max-file-size: 5MB
       max-request-size: 5MB
 
+# How long a customer or guest can cancel a new order by themselves; after that it is confirmed automatically
+app:
+  order:
+    cancel-window-seconds: 10
+
 management:
   endpoints:
     web:
