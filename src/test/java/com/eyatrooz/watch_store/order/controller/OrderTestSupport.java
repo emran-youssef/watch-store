@@ -96,6 +96,10 @@ abstract class OrderTestSupport extends IntegrationTest {
         return mockMvc.perform(post("/api/orders/{id}/cancel", orderId).param("userId", userId.toString()));
     }
 
+    protected ResultActions confirmOrder(Long userId, String orderId) throws Exception {
+        return mockMvc.perform(post("/api/orders/{id}/confirm", orderId).param("userId", userId.toString()));
+    }
+
     // Moves every order's creation time back, so its cancel window is over without waiting
     protected void makeOrdersOlder(int seconds){
         jdbcTemplate.update("UPDATE orders SET created_at = DATE_SUB(created_at, INTERVAL ? SECOND)", seconds);

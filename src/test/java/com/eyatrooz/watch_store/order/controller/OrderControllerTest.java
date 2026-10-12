@@ -1,7 +1,9 @@
 package com.eyatrooz.watch_store.order.controller;
 
 import com.jayway.jsonpath.JsonPath;
+import com.eyatrooz.watch_store.order.job.AutoConfirmOrdersJob;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -22,6 +24,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class OrderControllerTest extends OrderTestSupport {
+
+    @Autowired
+    private AutoConfirmOrdersJob autoConfirmOrdersJob;
 
     // ---------- place order ----------
 
@@ -352,6 +357,91 @@ class OrderControllerTest extends OrderTestSupport {
 
         assertThat(stockOf(productId)).isEqualTo(3);
         getOrder(userId, orderId).andExpect(jsonPath("$.status").value("PENDING"));
+    }
+
+    // ---------- confirm ----------
+
+    @Test
+    void confirm_confirmsTheOrder_andACancelAfterItIsRefused() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 2);
+        String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+
+        confirmOrder(userId, orderId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(orderId))
+                .andExpect(jsonPath("$.status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.cancelledBy").value(nullValue()));
+
+        // Still inside the 10 seconds, but the order is not PENDING anymore
+        cancelOrder(userId, orderId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("INVALID_STATUS_TRANSITION"));
+
+        assertThat(stockOf(productId)).isEqualTo(3);
+        getOrder(userId, orderId).andExpect(jsonPath("$.status").value("CONFIRMED"));
+    }
+
+    @Test
+    void cancelAndConfirm_atTheSameMoment_onlyOneWins_andTheStockMatchesTheWinner() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 2);
+        String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+
+        // Both requests wait at the latch, then go at the same moment
+        var start = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+
+        Future<Integer> cancel = executor.submit(() -> {
+            start.await();
+            return cancelOrder(userId, orderId).andReturn().getResponse().getStatus();
+        });
+        Future<Integer> confirm = executor.submit(() -> {
+            start.await();
+            return confirmOrder(userId, orderId).andReturn().getResponse().getStatus();
+        });
+
+        start.countDown();
+
+        int cancelStatus = cancel.get(30, TimeUnit.SECONDS);
+        int confirmStatus = confirm.get(30, TimeUnit.SECONDS);
+        executor.shutdown();
+
+        assertThat(List.of(cancelStatus, confirmStatus)).containsExactlyInAnyOrder(200, 409);
+
+        // The stock is given back only if the cancel won
+        if (cancelStatus == 200) {
+            getOrder(userId, orderId).andExpect(jsonPath("$.status").value("CANCELLED"));
+            assertThat(stockOf(productId)).isEqualTo(5);
+        } else {
+            getOrder(userId, orderId).andExpect(jsonPath("$.status").value("CONFIRMED"));
+            assertThat(stockOf(productId)).isEqualTo(3);
+        }
+    }
+
+    // ---------- auto-confirm ----------
+
+    @Test
+    void autoConfirm_confirmsAnOrderAfterItsWindow_andLeavesANewOrderPending() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+
+        putInCart(userId, productId, 1);
+        String oldOrderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+        makeOrdersOlder(11);
+
+        putInCart(userId, productId, 1);
+        String newOrderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+
+        autoConfirmOrdersJob.autoConfirmOrders();
+
+        getOrder(userId, oldOrderId).andExpect(jsonPath("$.status").value("CONFIRMED"));
+        getOrder(userId, newOrderId).andExpect(jsonPath("$.status").value("PENDING"));
+
+        // Confirming takes no stock and gives none back
+        assertThat(stockOf(productId)).isEqualTo(3);
     }
 
     // ---------- helpers ----------

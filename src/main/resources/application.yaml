@@ -32,6 +32,8 @@ spring:
 app:
   order:
     cancel-window-seconds: 10
+    # How often the job that confirms orders after the cancel window runs
+    auto-confirm-seconds: 5
 
 management:
   endpoints:

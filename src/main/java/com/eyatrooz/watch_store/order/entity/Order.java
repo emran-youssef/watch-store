@@ -111,4 +111,9 @@ public class Order {
 		this.status = OrderStatus.CANCELLED;
 		this.cancelledBy = cancelledBy;
 	}
+
+	// Sets the confirm on this object only; the database row is changed by OrderRepository.confirmIfPending
+	public void markConfirmed() {
+		this.status = OrderStatus.CONFIRMED;
+	}
 }

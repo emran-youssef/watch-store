@@ -156,4 +156,21 @@ public class CustomerOrderService {
 
         return OrderDetail.from(order);
     }
+
+    @Transactional
+    // The customer confirms their own order early, without waiting for the cancel window to end
+    public OrderDetail confirmOrder(UUID orderId, Long userId){
+        var order = orderRepository.findByIdAndUser_Id(orderId, userId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
+
+        int confirmed = orderRepository.confirmIfPending(orderId);
+        if (confirmed == 0)
+            throw new ApiException(ErrorType.INVALID_STATUS_TRANSITION, "This order can no longer be confirmed");
+
+        order.markConfirmed();
+
+        log.info("------ Order confirmed by customer: id={}, userId={} ------", orderId, userId);
+
+        return OrderDetail.from(order);
+    }
 }

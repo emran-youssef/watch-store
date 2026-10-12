@@ -127,4 +127,21 @@ public class GuestOrderService {
 
         return OrderDetail.from(order);
     }
+
+    @Transactional
+    // The guest confirms their order early, without waiting for the cancel window to end
+    public OrderDetail confirmOrder(UUID orderId){
+        var order = orderRepository.findByIdAndUserIsNull(orderId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
+
+        int confirmed = orderRepository.confirmIfPending(orderId);
+        if (confirmed == 0)
+            throw new ApiException(ErrorType.INVALID_STATUS_TRANSITION, "This order can no longer be confirmed");
+
+        order.markConfirmed();
+
+        log.info("------ Order confirmed by guest: id={} ------", orderId);
+
+        return OrderDetail.from(order);
+    }
 }

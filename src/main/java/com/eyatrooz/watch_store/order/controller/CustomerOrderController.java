@@ -43,4 +43,9 @@ public class CustomerOrderController {
     public ResponseEntity<OrderDetail> cancel(@PathVariable UUID id, @RequestParam Long userId){
         return ResponseEntity.ok(orderService.cancelOrder(id, userId));
     }
+
+    @PostMapping("/{id}/confirm")
+    public ResponseEntity<OrderDetail> confirm(@PathVariable UUID id, @RequestParam Long userId){
+        return ResponseEntity.ok(orderService.confirmOrder(id, userId));
+    }
 }

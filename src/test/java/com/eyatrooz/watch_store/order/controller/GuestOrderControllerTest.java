@@ -149,6 +149,22 @@ class GuestOrderControllerTest extends OrderTestSupport {
         assertThat(stockOf(productId)).isEqualTo(3);
     }
 
+    @Test
+    void confirm_confirmsTheGuestOrder_andACancelAfterItIsRefused() throws Exception {
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        String guestOrderId = placeGuestOrderId(guestOrder(item(productId, 2)));
+
+        confirmGuestOrder(guestOrderId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CONFIRMED"));
+
+        cancelGuestOrder(guestOrderId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("INVALID_STATUS_TRANSITION"));
+
+        assertThat(stockOf(productId)).isEqualTo(3);
+    }
+
     // ---------- helpers ----------
 
     // Places a guest order that must succeed and returns its id
@@ -162,6 +178,10 @@ class GuestOrderControllerTest extends OrderTestSupport {
 
     private ResultActions cancelGuestOrder(String orderId) throws Exception {
         return mockMvc.perform(post("/api/guest/orders/{id}/cancel", orderId));
+    }
+
+    private ResultActions confirmGuestOrder(String orderId) throws Exception {
+        return mockMvc.perform(post("/api/guest/orders/{id}/confirm", orderId));
     }
 
     private static String item(Long productId, int quantity){

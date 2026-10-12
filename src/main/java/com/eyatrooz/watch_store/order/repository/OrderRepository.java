@@ -1,5 +1,6 @@
 package com.eyatrooz.watch_store.order.repository;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -39,6 +40,26 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             """)
     // Cancels the order only if it is still PENDING. Returns 1 if it was cancelled, 0 if it was not PENDING anymore.
     int cancelIfPending(@Param("orderId") UUID orderId, @Param("cancelledBy") CancelledBy cancelledBy);
+
+    @Modifying
+    @Query("""
+            UPDATE Order o
+            SET o.status = com.eyatrooz.watch_store.order.enums.OrderStatus.CONFIRMED
+            WHERE o.id = :orderId
+            AND o.status = com.eyatrooz.watch_store.order.enums.OrderStatus.PENDING
+            """)
+    // Confirms the order only if it is still PENDING. Returns 1 if it was confirmed, 0 if it was not PENDING anymore.
+    int confirmIfPending(@Param("orderId") UUID orderId);
+
+    @Modifying
+    @Query("""
+            UPDATE Order o
+            SET o.status = com.eyatrooz.watch_store.order.enums.OrderStatus.CONFIRMED
+            WHERE o.status = com.eyatrooz.watch_store.order.enums.OrderStatus.PENDING
+            AND o.createdAt < :createdBefore
+            """)
+    // Confirms every PENDING order created before the given time. Returns how many were confirmed.
+    int autoConfirmOrders(@Param("createdBefore") Instant createdBefore);
 
 
 }
