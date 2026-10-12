@@ -5,9 +5,9 @@ import com.eyatrooz.watch_store.cart.repository.CartRepository;
 import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
-import com.eyatrooz.watch_store.order.dto.OrderDetail;
-import com.eyatrooz.watch_store.order.dto.OrderSummary;
-import com.eyatrooz.watch_store.order.dto.PlaceOrderRequest;
+import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
+import com.eyatrooz.watch_store.order.dto.response.OrderSummary;
+import com.eyatrooz.watch_store.order.dto.request.PlaceOrderRequest;
 import com.eyatrooz.watch_store.order.entity.Order;
 import com.eyatrooz.watch_store.order.helpers.OrderPlacementHelper;
 import com.eyatrooz.watch_store.order.helpers.RequestedProduct;
@@ -26,7 +26,7 @@ import java.util.UUID;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class OrderService {
+public class CustomerOrderService {
 
     private final CartRepository cartRepository;
     private final OrderRepository orderRepository;
@@ -35,8 +35,8 @@ public class OrderService {
     private final CartItemRepository cartItemRepository;
     private final OrderPlacementHelper orderPlacementHelper;
 
-    // Turns the customer's cart into an order. Any failure undoes everything: stock, order, saved address and phone
     @Transactional
+    // Turns the customer's cart into an order.
     public OrderDetail placeOrder(Long userId, PlaceOrderRequest request){
 
         var profile = profileRepository.findById(userId)

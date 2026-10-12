@@ -1,9 +1,10 @@
-package com.eyatrooz.watch_store.order.dto;
+package com.eyatrooz.watch_store.order.dto.request;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
-// One product from the cart a guest keeps in the browser
+// One product from the cart a guest keeps in the browser.
+// Used in the items list of GuestPlaceOrderRequest
 public record GuestOrderItemRequest(
 
         @NotNull(message = "Please choose a product")

@@ -2,9 +2,9 @@ package com.eyatrooz.watch_store.order.service;
 
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
-import com.eyatrooz.watch_store.order.dto.GuestOrderItemRequest;
-import com.eyatrooz.watch_store.order.dto.GuestPlaceOrderRequest;
-import com.eyatrooz.watch_store.order.dto.OrderDetail;
+import com.eyatrooz.watch_store.order.dto.request.GuestOrderItemRequest;
+import com.eyatrooz.watch_store.order.dto.request.GuestPlaceOrderRequest;
+import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
 import com.eyatrooz.watch_store.order.entity.Order;
 import com.eyatrooz.watch_store.order.helpers.OrderPlacementHelper;
 import com.eyatrooz.watch_store.order.helpers.RequestedProduct;

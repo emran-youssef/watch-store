@@ -1,10 +1,10 @@
 package com.eyatrooz.watch_store.order.controller;
 
 import com.eyatrooz.watch_store.common.dto.PageResponse;
-import com.eyatrooz.watch_store.order.dto.OrderDetail;
-import com.eyatrooz.watch_store.order.dto.OrderSummary;
-import com.eyatrooz.watch_store.order.dto.PlaceOrderRequest;
-import com.eyatrooz.watch_store.order.service.OrderService;
+import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
+import com.eyatrooz.watch_store.order.dto.response.OrderSummary;
+import com.eyatrooz.watch_store.order.dto.request.PlaceOrderRequest;
+import com.eyatrooz.watch_store.order.service.CustomerOrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,9 +16,9 @@ import java.util.UUID;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/orders")
-public class OrderController {
+public class CustomerOrderController {
 
-    private final OrderService orderService;
+    private final CustomerOrderService orderService;
 
     @PostMapping
     public ResponseEntity<OrderDetail> placeOrder(

@@ -4,7 +4,7 @@ import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.order.entity.Order;
 import com.eyatrooz.watch_store.order.entity.OrderItem;
-import com.eyatrooz.watch_store.order.dto.PlaceOrderRequest;
+import com.eyatrooz.watch_store.order.dto.request.PlaceOrderRequest;
 import com.eyatrooz.watch_store.product.repository.InventoryRepository;
 import com.eyatrooz.watch_store.user.entity.Address;
 import com.eyatrooz.watch_store.user.entity.User;

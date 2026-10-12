@@ -1,4 +1,4 @@
-package com.eyatrooz.watch_store.order.dto;
+package com.eyatrooz.watch_store.order.dto.response;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -12,6 +12,7 @@ import com.eyatrooz.watch_store.order.enums.CancelledBy;
 import com.eyatrooz.watch_store.order.enums.OrderStatus;
 import com.eyatrooz.watch_store.order.enums.PaymentMethod;
 
+// Used as the answer when a customer or guest opens one order
 public record OrderDetail(
         UUID id, OrderStatus status, PaymentMethod paymentMethod, Instant createdAt,
         List<OrderItemView> items, DeliveryAddress deliveryAddress, String phone,

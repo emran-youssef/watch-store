@@ -1,4 +1,4 @@
-package com.eyatrooz.watch_store.order.dto;
+package com.eyatrooz.watch_store.order.dto.response;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -9,7 +9,7 @@ import com.eyatrooz.watch_store.order.entity.OrderItem;
 import com.eyatrooz.watch_store.order.enums.OrderStatus;
 import com.eyatrooz.watch_store.order.enums.PaymentMethod;
 
-// One order in the "my orders" list
+// Used as one order in the "my orders" list
 public record OrderSummary(
         UUID id, OrderStatus status, PaymentMethod paymentMethod, Instant createdAt,
         int itemCount, BigDecimal total

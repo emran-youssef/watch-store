@@ -1,7 +1,7 @@
 package com.eyatrooz.watch_store.order.controller;
 
-import com.eyatrooz.watch_store.order.dto.GuestPlaceOrderRequest;
-import com.eyatrooz.watch_store.order.dto.OrderDetail;
+import com.eyatrooz.watch_store.order.dto.request.GuestPlaceOrderRequest;
+import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
 import com.eyatrooz.watch_store.order.service.GuestOrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

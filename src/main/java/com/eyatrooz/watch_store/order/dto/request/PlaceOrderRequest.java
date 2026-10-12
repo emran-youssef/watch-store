@@ -1,4 +1,4 @@
-package com.eyatrooz.watch_store.order.dto;
+package com.eyatrooz.watch_store.order.dto.request;
 
 import com.eyatrooz.watch_store.common.validation.phone.Phone;
 import com.eyatrooz.watch_store.user.dto.address.AddressRequest;
@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 
+// Used as the request body when a logged-in customer places an order
 public record PlaceOrderRequest(
 
         // A saved address, or a new one: exactly one of the two

@@ -1,4 +1,4 @@
-package com.eyatrooz.watch_store.order.dto;
+package com.eyatrooz.watch_store.order.dto.request;
 
 import java.util.List;
 import java.util.Objects;
@@ -13,6 +13,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+// Used as the request body when a guest places an order
 public record GuestPlaceOrderRequest(
 
         @NotBlank(message = "Please enter your full name")
