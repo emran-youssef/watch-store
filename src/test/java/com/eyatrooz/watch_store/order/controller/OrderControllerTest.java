@@ -486,6 +486,26 @@ class OrderControllerTest extends OrderTestSupport {
         assertThat(stockOf(productId)).isEqualTo(3);
     }
 
+    @Test
+    void autoConfirm_removesTheOrderedProductFromTheCart_andKeepsTheCartOfAPendingOrder() throws Exception {
+        Long saraId = registerCustomer("sara@example.com");
+        Long omarId = registerCustomer("omar@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+
+        putInCart(saraId, productId, 1);
+        placeOrderId(saraId, ORDER_WITH_NEW_ADDRESS);
+        makeOrdersOlder(11);
+
+        putInCart(omarId, productId, 1);
+        placeOrderId(omarId, ORDER_WITH_NEW_ADDRESS);
+
+        autoConfirmOrdersJob.autoConfirmOrders();
+
+        // Sara's order was confirmed, so its product left her cart; Omar's order is still PENDING
+        getCart(saraId).andExpect(jsonPath("$.items", hasSize(0)));
+        getCart(omarId).andExpect(jsonPath("$.items", hasSize(1)));
+    }
+
     // ---------- helpers ----------
 
     private static String orderWithAddressId(Long addressId){
