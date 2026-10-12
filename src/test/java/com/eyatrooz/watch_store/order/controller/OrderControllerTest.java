@@ -31,7 +31,7 @@ class OrderControllerTest extends OrderTestSupport {
     // ---------- place order ----------
 
     @Test
-    void placeOrder_withSavedAddress_returns201_decreasesStock_andEmptiesTheCart() throws Exception {
+    void placeOrder_withSavedAddress_returns201_decreasesStock_andKeepsTheCart() throws Exception {
         Long userId = registerCustomer("sara@example.com");
         Long addressId = createAddress(userId);
         Long productId = createProduct("Seamaster", "Omega", 5);
@@ -57,7 +57,12 @@ class OrderControllerTest extends OrderTestSupport {
                 .andExpect(jsonPath("$.items[0].unitPrice").value("249.00"));
 
         assertThat(stockOf(productId)).isEqualTo(3);
-        getCart(userId).andExpect(jsonPath("$.items", hasSize(0)));
+
+        // The cart is emptied only when the order is confirmed, so the customer can still cancel and keep it
+        getCart(userId)
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].product.id").value(productId))
+                .andExpect(jsonPath("$.items[0].quantity").value(2));
     }
 
     @Test
@@ -359,7 +364,42 @@ class OrderControllerTest extends OrderTestSupport {
         getOrder(userId, orderId).andExpect(jsonPath("$.status").value("PENDING"));
     }
 
+    @Test
+    void cancel_leavesTheCartAsItIs() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 2);
+        String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+
+        cancelOrder(userId, orderId).andExpect(status().isOk());
+
+        // The customer can place the same cart again without adding the products again
+        getCart(userId)
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].product.id").value(productId))
+                .andExpect(jsonPath("$.items[0].quantity").value(2));
+    }
+
     // ---------- confirm ----------
+
+    @Test
+    void confirm_removesOnlyTheOrderedProductsFromTheCart() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long orderedId = createProduct("Seamaster", "Omega", 5);
+        Long addedLaterId = createProduct("Speedmaster", "Omega", 5);
+        putInCart(userId, orderedId, 2);
+        String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+
+        // Added during the cancel window, so it is not in the order
+        putInCart(userId, addedLaterId, 1);
+
+        confirmOrder(userId, orderId).andExpect(status().isOk());
+
+        getCart(userId)
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].product.id").value(addedLaterId))
+                .andExpect(jsonPath("$.items[0].quantity").value(1));
+    }
 
     @Test
     void confirm_confirmsTheOrder_andACancelAfterItIsRefused() throws Exception {
@@ -425,20 +465,22 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void autoConfirm_confirmsAnOrderAfterItsWindow_andLeavesANewOrderPending() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long saraId = registerCustomer("sara@example.com");
+        Long omarId = registerCustomer("omar@example.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
 
-        putInCart(userId, productId, 1);
-        String oldOrderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+        // Sara's order is 11 seconds old, Omar's order is new
+        putInCart(saraId, productId, 1);
+        String oldOrderId = placeOrderId(saraId, ORDER_WITH_NEW_ADDRESS);
         makeOrdersOlder(11);
 
-        putInCart(userId, productId, 1);
-        String newOrderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+        putInCart(omarId, productId, 1);
+        String newOrderId = placeOrderId(omarId, ORDER_WITH_NEW_ADDRESS);
 
         autoConfirmOrdersJob.autoConfirmOrders();
 
-        getOrder(userId, oldOrderId).andExpect(jsonPath("$.status").value("CONFIRMED"));
-        getOrder(userId, newOrderId).andExpect(jsonPath("$.status").value("PENDING"));
+        getOrder(saraId, oldOrderId).andExpect(jsonPath("$.status").value("CONFIRMED"));
+        getOrder(omarId, newOrderId).andExpect(jsonPath("$.status").value("PENDING"));
 
         // Confirming takes no stock and gives none back
         assertThat(stockOf(productId)).isEqualTo(3);

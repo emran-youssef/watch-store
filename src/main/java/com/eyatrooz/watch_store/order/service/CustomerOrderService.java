@@ -95,10 +95,6 @@ public class CustomerOrderService {
         if (Boolean.TRUE.equals(request.savePhone()))
             profile.setPhone(phone);
 
-        // The cart itself stays; only its cart items go
-        cartItemRepository.deleteAll(cart.getItems());
-        cart.getItems().clear();
-
         log.info("------ Order placed: id={}, userId={}, items={}, total={} ------",
                 order.getId(), userId, requestedProducts.size(), total);
 
@@ -133,7 +129,7 @@ public class CustomerOrderService {
         var order = orderRepository.findByIdAndUser_Id(orderId, userId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
 
-        // An order created at 12:00:00 with a 10 second window can be cancelled until 12:00:10
+        // An order created at 12:00:00 with a 10 seconds window can be cancelled until 12:00:10
         var cancelWindowEndsAt = order.getCreatedAt().plusSeconds(cancelWindowSeconds);
         if (Instant.now().isAfter(cancelWindowEndsAt))
             throw new ApiException(ErrorType.CANCEL_WINDOW_CLOSED, "The time to cancel this order has ended");
@@ -168,6 +164,9 @@ public class CustomerOrderService {
             throw new ApiException(ErrorType.INVALID_STATUS_TRANSITION, "This order can no longer be confirmed");
 
         order.markConfirmed();
+
+        // Only the products of this order leave the cart; anything added during the cancel window stays
+        cartItemRepository.removeOrderedProducts(userId, orderId);
 
         log.info("------ Order confirmed by customer: id={}, userId={} ------", orderId, userId);
 
