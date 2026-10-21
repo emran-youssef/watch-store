@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.eyatrooz.watch_store.order.enums.OrderStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -59,6 +60,14 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             """)
     // Every PENDING order created before the given time: the orders the auto-confirm job must confirm
     List<Order> findOrdersToAutoConfirm(@Param("createdBefore") Instant createdBefore);
+
+
+    @Query("""
+           SELECT o FROM Order o WHERE o.status = :status 
+           ORDER BY o.createdAt DESC
+           """)
+    // Every order with the given status (customer and guest), newest first, one page at a time
+    Page<Order> listOrdersByStatus(Pageable pageable, @Param("status") OrderStatus status);
 
 
 }
