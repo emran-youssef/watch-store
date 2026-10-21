@@ -30,6 +30,11 @@ public class AdminOrderController {
         return ResponseEntity.ok(adminOrderService.listOrders(page, size, status));
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<AdminOrderDetail> get(@PathVariable UUID id){
+        return ResponseEntity.ok(adminOrderService.getOrder(id));
+    }
+
     @PostMapping("/{id}/cancel")
     public ResponseEntity<AdminOrderDetail> cancel(@PathVariable UUID id){
         return ResponseEntity.ok(adminOrderService.cancelOrder(id));

@@ -47,6 +47,22 @@ public class AdminOrderService {
     }
 
 
+    @Transactional(readOnly = true)
+    // One order the owner may see
+    public AdminOrderDetail getOrder(UUID orderId){
+        var order = orderRepository.findById(orderId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
+
+        // The owner never sees a PENDING order or one the customer cancelled
+        if (order.getStatus() == OrderStatus.PENDING || order.getCancelledBy() == CancelledBy.CUSTOMER)
+            throw new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order");
+
+        log.info("------ Order fetched by owner: id={} ------", orderId);
+
+        return AdminOrderDetail.from(order);
+    }
+
+
     @Transactional
     // The owner cancels an order; only a CONFIRMED order can be cancelled, and the stock of every item is given back
     public AdminOrderDetail cancelOrder(UUID orderId){
