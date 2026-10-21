@@ -123,6 +123,18 @@ public class Order {
 		this.status = OrderStatus.CONFIRMED;
 	}
 
+	// The owner sends the order out: only a CONFIRMED order
+	public void sendOutForDelivery() {
+		requireStatus(OrderStatus.CONFIRMED, "This order can't be sent out for delivery");
+		this.status = OrderStatus.OUT_FOR_DELIVERY;
+	}
+
+	// The owner marks the order delivered: only an OUT_FOR_DELIVERY order
+	public void markDelivered() {
+		requireStatus(OrderStatus.OUT_FOR_DELIVERY, "This order can't be marked as delivered");
+		this.status = OrderStatus.DELIVERED;
+	}
+
 	private void requireStatus(OrderStatus expected, String message) {
 		if (this.status != expected)
 			throw new ApiException(ErrorType.INVALID_STATUS_TRANSITION, message);

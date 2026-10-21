@@ -3,6 +3,7 @@ package com.eyatrooz.watch_store.order.service;
 import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.order.dto.request.ChangeOrderStatusRequest;
 import com.eyatrooz.watch_store.order.dto.response.AdminOrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.AdminOrderSummary;
 import com.eyatrooz.watch_store.order.entity.OrderItem;
@@ -84,6 +85,32 @@ public class AdminOrderService {
             inventoryRepository.increaseStock(item.getProduct().getId(), item.getQuantity());
 
         log.info("------ Order cancelled by owner: id={}, items={} ------", orderId, sorted.size());
+
+        return AdminOrderDetail.from(order);
+    }
+
+
+    @Transactional
+    // The owner moves an order forward: out for delivery, then delivered
+    public AdminOrderDetail changeStatus(UUID orderId, ChangeOrderStatusRequest request){
+        var order = orderRepository.findById(orderId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
+
+        // The owner never sees a PENDING order or one the customer cancelled
+        if (order.getStatus() == OrderStatus.PENDING || order.getCancelledBy() == CancelledBy.CUSTOMER)
+            throw new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order");
+
+        var status = request.status();
+
+        // Saved to the database when the transaction ends
+        switch (status) {
+            case OUT_FOR_DELIVERY -> order.sendOutForDelivery();
+            case DELIVERED -> order.markDelivered();
+            default -> throw new ApiException(ErrorType.VALIDATION_FAILED,
+                    "An order can only be sent out for delivery or marked as delivered");
+        }
+
+        log.info("------ Order status changed by owner: id={}, status={} ------", orderId, status);
 
         return AdminOrderDetail.from(order);
     }
