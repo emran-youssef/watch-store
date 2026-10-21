@@ -50,13 +50,18 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 
     @Query("""
            SELECT o FROM Order o
-           WHERE o.phone LIKE CONCAT('%', :phone, '%')
-           AND o.status = :status
+           WHERE o.status = :status
            AND (o.cancelledBy IS NULL OR o.cancelledBy = com.eyatrooz.watch_store.order.enums.CancelledBy.OWNER)
+           AND (
+               o.phone LIKE CONCAT('%', :searchText, '%')
+               OR EXISTS (
+                   SELECT i FROM OrderItem i
+                   WHERE i.order = o
+                   AND LOWER(i.product.brand) LIKE LOWER(CONCAT('%', :searchText, '%'))))
            ORDER BY o.createdAt DESC
            """)
-    // Orders with the given status and phone digits, newest first; never ones the customer cancelled
-    Page<Order> searchByPhone(@Param("phone") String phone, @Param("status") OrderStatus status, Pageable pageable);
+    // Orders with the given status whose phone or a product brand matches, newest first
+    Page<Order> search(@Param("searchText") String searchText, @Param("status") OrderStatus status, Pageable pageable);
 
 
 }
