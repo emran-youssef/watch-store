@@ -49,6 +49,29 @@ public class AdminOrderService {
 
 
     @Transactional(readOnly = true)
+    // The owner searches one status page by phone digits, newest first
+    public PageResponse<AdminOrderSummary> searchByPhone(String phone, OrderStatus status, int page, int size){
+        // The owner never sees an order that is still PENDING
+        if (status == OrderStatus.PENDING) {
+            throw new ApiException(ErrorType.VALIDATION_FAILED,
+                    "Pending orders can't be searched. An order shows here once it is confirmed.");
+        }
+
+        var digits = phone == null ? "" : phone.trim();
+        if (digits.isEmpty()) {
+            throw new ApiException(ErrorType.VALIDATION_FAILED, "Please enter a phone number to search for");
+        }
+
+        var orders = orderRepository.searchByPhone(digits, status, PageRequests.of(page, size, Sort.unsorted()));
+
+        log.info("------ Owner orders searched: status={}, page={}, size={}, count={} ------",
+                status, page, size, orders.getNumberOfElements());
+
+        return PageResponse.from(orders.map(AdminOrderSummary::from));
+    }
+
+
+    @Transactional(readOnly = true)
     // One order the owner may see
     public AdminOrderDetail getOrder(UUID orderId){
         var order = orderRepository.findById(orderId)

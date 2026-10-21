@@ -48,5 +48,15 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     // Orders with the given status, newest first; never ones the customer cancelled
     Page<Order> listOrdersByStatus(Pageable pageable, @Param("status") OrderStatus status);
 
+    @Query("""
+           SELECT o FROM Order o
+           WHERE o.phone LIKE CONCAT('%', :phone, '%')
+           AND o.status = :status
+           AND (o.cancelledBy IS NULL OR o.cancelledBy = com.eyatrooz.watch_store.order.enums.CancelledBy.OWNER)
+           ORDER BY o.createdAt DESC
+           """)
+    // Orders with the given status and phone digits, newest first; never ones the customer cancelled
+    Page<Order> searchByPhone(@Param("phone") String phone, @Param("status") OrderStatus status, Pageable pageable);
+
 
 }

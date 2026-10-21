@@ -33,6 +33,13 @@ public class AdminOrderController {
         return ResponseEntity.ok(adminOrderService.listOrders(page, size, status));
     }
 
+    @GetMapping("/search")
+    public ResponseEntity<PageResponse<AdminOrderSummary>> search(
+            @RequestParam OrderStatus status, @RequestParam String phone,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "5") int size){
+        return ResponseEntity.ok(adminOrderService.searchByPhone(phone, status, page, size));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<AdminOrderDetail> get(@PathVariable UUID id){
         return ResponseEntity.ok(adminOrderService.getOrder(id));
