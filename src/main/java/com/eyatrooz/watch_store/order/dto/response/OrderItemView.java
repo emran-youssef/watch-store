@@ -12,6 +12,7 @@ public record OrderItemView(
 
     public static OrderItemView from(OrderItem item) {
         return new OrderItemView(
-                item.getProduct().getId(), item.getProductNameSnapshot(), item.getQuantity(), item.getUnitPrice());
+                item.getProduct().getId(), item.getProductNameSnapshot(),
+                item.getQuantity(), item.getUnitPrice());
     }
 }
