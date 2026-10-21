@@ -3,15 +3,22 @@ package com.eyatrooz.watch_store.order.service;
 import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.order.dto.response.AdminOrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.AdminOrderSummary;
+import com.eyatrooz.watch_store.order.entity.OrderItem;
+import com.eyatrooz.watch_store.order.enums.CancelledBy;
 import com.eyatrooz.watch_store.order.enums.OrderStatus;
 import com.eyatrooz.watch_store.order.repository.OrderRepository;
 import com.eyatrooz.watch_store.product.helpers.PageRequests;
+import com.eyatrooz.watch_store.product.repository.InventoryRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Comparator;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -19,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminOrderService {
 
     private final OrderRepository orderRepository;
+    private final InventoryRepository inventoryRepository;
 
 
     @Transactional(readOnly = true)
@@ -36,5 +44,31 @@ public class AdminOrderService {
                 status, page, size, orders.getNumberOfElements());
 
         return PageResponse.from(orders.map(AdminOrderSummary::from));
+    }
+
+
+    @Transactional
+    // The owner cancels an order; only a CONFIRMED order can be cancelled, and the stock of every item is given back
+    public AdminOrderDetail cancelOrder(UUID orderId){
+        var order = orderRepository.findById(orderId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
+
+        // The owner never sees a PENDING order or one the customer or guest cancelled
+        if (order.getStatus() == OrderStatus.PENDING || order.getCancelledBy() == CancelledBy.CUSTOMER)
+            throw new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order");
+
+        // Saved to the database when the transaction ends
+        order.cancelByOwner();
+
+        var sorted = order.getItems().stream()
+                .sorted(Comparator.comparing(item -> item.getProduct().getId()))
+                .toList();
+
+        for (OrderItem item : sorted)
+            inventoryRepository.increaseStock(item.getProduct().getId(), item.getQuantity());
+
+        log.info("------ Order cancelled by owner: id={}, items={} ------", orderId, sorted.size());
+
+        return AdminOrderDetail.from(order);
     }
 }
