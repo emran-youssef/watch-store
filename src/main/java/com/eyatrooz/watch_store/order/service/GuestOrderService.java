@@ -8,7 +8,6 @@ import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.PlacedOrder;
 import com.eyatrooz.watch_store.order.entity.Order;
 import com.eyatrooz.watch_store.order.entity.OrderItem;
-import com.eyatrooz.watch_store.order.enums.CancelledBy;
 import com.eyatrooz.watch_store.order.helpers.OrderPlacementHelper;
 import com.eyatrooz.watch_store.order.helpers.RequestedProduct;
 import com.eyatrooz.watch_store.order.repository.OrderRepository;
@@ -110,11 +109,7 @@ public class GuestOrderService {
             throw new ApiException(ErrorType.CANCEL_WINDOW_CLOSED, "The time to cancel this order has ended");
 
         // A guest's cancel is saved as CUSTOMER: the only two values are CUSTOMER and OWNER
-        int cancelled = orderRepository.cancelIfPending(orderId, CancelledBy.CUSTOMER);
-        if (cancelled == 0)
-            throw new ApiException(ErrorType.INVALID_STATUS_TRANSITION, "This order can no longer be cancelled");
-
-        order.markCancelled(CancelledBy.CUSTOMER);
+        order.cancelByCustomer();
 
         var sorted = order.getItems().stream()
                 .sorted(Comparator.comparing(item -> item.getProduct().getId()))
@@ -134,11 +129,7 @@ public class GuestOrderService {
         var order = orderRepository.findByIdAndUserIsNull(orderId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
 
-        int confirmed = orderRepository.confirmIfPending(orderId);
-        if (confirmed == 0)
-            throw new ApiException(ErrorType.INVALID_STATUS_TRANSITION, "This order can no longer be confirmed");
-
-        order.markConfirmed();
+        order.confirm();
 
         log.info("------ Order confirmed by guest: id={} ------", orderId);
 

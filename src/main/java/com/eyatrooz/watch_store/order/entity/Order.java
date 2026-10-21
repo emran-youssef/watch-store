@@ -6,6 +6,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+import com.eyatrooz.watch_store.common.error.ErrorType;
+import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.order.enums.CancelledBy;
 import com.eyatrooz.watch_store.order.enums.OrderStatus;
 import com.eyatrooz.watch_store.order.enums.PaymentMethod;
@@ -97,23 +99,37 @@ public class Order {
 		this.paymentMethod = PaymentMethod.CASH;
 	}
 
-	@PrePersist
-	void onCreate() {
-		createdAt = Instant.now();
-	}
-
 	public void addOrderItem(OrderItem item) {
 		items.add(item);
 	}
 
-	// Sets the cancel on this object only; the database row is changed by OrderRepository.cancelIfPending
-	public void markCancelled(CancelledBy cancelledBy) {
+	// The customer or guest cancels in the cancel window: only a PENDING order
+	public void cancelByCustomer() {
+		requireStatus(OrderStatus.PENDING, "This order can no longer be cancelled");
 		this.status = OrderStatus.CANCELLED;
-		this.cancelledBy = cancelledBy;
+		this.cancelledBy = CancelledBy.CUSTOMER;
 	}
 
-	// Sets the confirmed on this object only; the database row is changed by OrderRepository.confirmIfPending
-	public void markConfirmed() {
+	// The owner cancels: only a CONFIRMED order
+	public void cancelByOwner() {
+		requireStatus(OrderStatus.CONFIRMED, "This order can no longer be cancelled");
+		this.status = OrderStatus.CANCELLED;
+		this.cancelledBy = CancelledBy.OWNER;
+	}
+
+	// The customer, the guest or the auto-confirm job confirms: only a PENDING order
+	public void confirm() {
+		requireStatus(OrderStatus.PENDING, "This order can no longer be confirmed");
 		this.status = OrderStatus.CONFIRMED;
+	}
+
+	private void requireStatus(OrderStatus expected, String message) {
+		if (this.status != expected)
+			throw new ApiException(ErrorType.INVALID_STATUS_TRANSITION, message);
+	}
+
+	@PrePersist
+	void onCreate() {
+		createdAt = Instant.now();
 	}
 }

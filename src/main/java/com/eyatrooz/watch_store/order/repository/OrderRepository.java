@@ -9,12 +9,10 @@ import com.eyatrooz.watch_store.order.enums.OrderStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.eyatrooz.watch_store.order.entity.Order;
-import com.eyatrooz.watch_store.order.enums.CancelledBy;
 
 public interface OrderRepository extends JpaRepository<Order, UUID> {
 
@@ -31,27 +29,6 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             """)
     // The customer's own orders, newest first, one page at a time
     Page<Order> listCustomerOrders(@Param("userId") Long userId, Pageable pageable);
-
-    @Modifying
-    @Query("""
-            UPDATE Order o
-            SET o.status = com.eyatrooz.watch_store.order.enums.OrderStatus.CANCELLED,
-                o.cancelledBy = :cancelledBy
-            WHERE o.id = :orderId
-            AND o.status = com.eyatrooz.watch_store.order.enums.OrderStatus.PENDING
-            """)
-    // Cancels the order only if it is still PENDING. Returns 1 if it was cancelled, 0 if it was not PENDING anymore.
-    int cancelIfPending(@Param("orderId") UUID orderId, @Param("cancelledBy") CancelledBy cancelledBy);
-
-    @Modifying
-    @Query("""
-            UPDATE Order o
-            SET o.status = com.eyatrooz.watch_store.order.enums.OrderStatus.CONFIRMED
-            WHERE o.id = :orderId
-            AND o.status = com.eyatrooz.watch_store.order.enums.OrderStatus.PENDING
-            """)
-    // Confirms the order only if it is still PENDING. Returns 1 if it was confirmed, 0 if it was not PENDING anymore.
-    int confirmIfPending(@Param("orderId") UUID orderId);
 
     @Query("""
             SELECT o FROM Order o

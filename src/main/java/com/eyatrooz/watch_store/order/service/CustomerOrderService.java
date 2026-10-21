@@ -11,7 +11,6 @@ import com.eyatrooz.watch_store.order.dto.response.PlacedOrder;
 import com.eyatrooz.watch_store.order.dto.request.PlaceOrderRequest;
 import com.eyatrooz.watch_store.order.entity.Order;
 import com.eyatrooz.watch_store.order.entity.OrderItem;
-import com.eyatrooz.watch_store.order.enums.CancelledBy;
 import com.eyatrooz.watch_store.order.helpers.OrderPlacementHelper;
 import com.eyatrooz.watch_store.order.helpers.RequestedProduct;
 import com.eyatrooz.watch_store.order.repository.OrderRepository;
@@ -134,15 +133,10 @@ public class CustomerOrderService {
         if (Instant.now().isAfter(cancelWindowEndsAt))
             throw new ApiException(ErrorType.CANCEL_WINDOW_CLOSED, "The time to cancel this order has ended");
 
-        int cancelled = orderRepository.cancelIfPending(orderId, CancelledBy.CUSTOMER);
-        if (cancelled == 0)
-            throw new ApiException(ErrorType.INVALID_STATUS_TRANSITION, "This order can no longer be cancelled");
-
-        order.markCancelled(CancelledBy.CUSTOMER);
+        order.cancelByCustomer();
 
         var sorted = order.getItems().stream()
-                .sorted(Comparator.comparing(item -> item.getProduct().getId()))
-                .toList();
+                .sorted(Comparator.comparing(item -> item.getProduct().getId())).toList();
 
         for (OrderItem item : sorted)
             inventoryRepository.increaseStock(item.getProduct().getId(), item.getQuantity());
@@ -159,11 +153,7 @@ public class CustomerOrderService {
         var order = orderRepository.findByIdAndUser_Id(orderId, userId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
 
-        int confirmed = orderRepository.confirmIfPending(orderId);
-        if (confirmed == 0)
-            throw new ApiException(ErrorType.INVALID_STATUS_TRANSITION, "This order can no longer be confirmed");
-
-        order.markConfirmed();
+        order.confirm();
 
         // Only the products of this order leave the cart; anything added during the cancel window stays
         cartItemRepository.removeOrderedProducts(userId, orderId);

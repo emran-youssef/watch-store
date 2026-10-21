@@ -33,10 +33,8 @@ public class AutoConfirmOrdersJob {
 
         int confirmed = 0;
         for (Order order : orders) {
-            // 0 means the customer confirmed the order first, so its cart is already done
-            if (orderRepository.confirmIfPending(order.getId()) == 0)
-                continue;
-
+            // Saved to the database when the transaction ends
+            order.confirm();
             confirmed++;
 
             // A guest order has no user, and a guest has no cart on the backend
