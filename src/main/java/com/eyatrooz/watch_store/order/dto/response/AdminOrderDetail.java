@@ -10,21 +10,22 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 // Used as the answer when the owner opens one order
 public record AdminOrderDetail(
         UUID id, Long userId, OrderStatus status, PaymentMethod paymentMethod, Instant createdAt,
-        List<OrderItemView> items, DeliveryAddress deliveryAddress, String phone,
+        List<AdminOrderItemView> items, DeliveryAddress deliveryAddress, String phone,
         CancelledBy cancelledBy, BigDecimal total
 ) {
 
     // The whole order, with its items sorted by id. userId is null for a guest order.
-    public static AdminOrderDetail from(Order order) {
+    public static AdminOrderDetail from(Order order, Map<Long, String> thumbnails) {
         Long userId = order.getUser() == null ? null : order.getUser().getId();
         var items = order.getItems().stream()
                 .sorted(Comparator.comparing(OrderItem::getId))
-                .map(OrderItemView::from)
+                .map(item -> AdminOrderItemView.from(item, thumbnails.get(item.getProduct().getId())))
                 .toList();
 
         return new AdminOrderDetail(
