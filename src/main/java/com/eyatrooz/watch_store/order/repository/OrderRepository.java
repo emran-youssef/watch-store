@@ -40,10 +40,12 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 
 
     @Query("""
-           SELECT o FROM Order o WHERE o.status = :status 
+           SELECT o FROM Order o
+           WHERE o.status = :status
+           AND (o.cancelledBy IS NULL OR o.cancelledBy = com.eyatrooz.watch_store.order.enums.CancelledBy.OWNER)
            ORDER BY o.createdAt DESC
            """)
-    // Every order with the given status (customer and guest), newest first, one page at a time
+    // Orders with the given status, newest first; never ones the customer cancelled
     Page<Order> listOrdersByStatus(Pageable pageable, @Param("status") OrderStatus status);
 
 
