@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.eyatrooz.watch_store.order.entity.Order;
@@ -20,10 +21,10 @@ public record OrderDetail(
 ) {
 
     // The whole order, with its items sorted by id
-    public static OrderDetail from(Order order) {
+    public static OrderDetail from(Order order, Map<Long, String> thumbnails) {
        var items = order.getItems().stream()
                .sorted(Comparator.comparing(orderItem -> orderItem.getId()))
-               .map(item -> OrderItemView.from(item))
+               .map(item -> OrderItemView.from(item, thumbnails.get(item.getProduct().getId())))
                .toList();
 
         return new OrderDetail(

@@ -17,6 +17,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -287,6 +288,50 @@ class OrderControllerTest extends OrderTestSupport {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.type").value("NOT_FOUND"))
                 .andExpect(jsonPath("$.message").value("Couldn't find this order"));
+    }
+
+    @Test
+    void get_showsTheWatchPhoto() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        addImage(productId, "https://images.example.com/seamaster-1.jpg");
+        addImage(productId, "https://images.example.com/seamaster-2.jpg");
+        putInCart(userId, productId, 1);
+        String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+
+        getOrder(userId, orderId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].thumbnailUrl").value("https://images.example.com/seamaster-1.jpg"));
+    }
+
+    // ---------- list orders ----------
+
+    @Test
+    void list_showsEachWatchWithItsNameAndPhoto() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long seamasterId = createProduct("Seamaster", "Omega", 5);
+        Long speedmasterId = createProduct("Speedmaster", "Omega", 5);
+        addImage(seamasterId, "https://images.example.com/seamaster-1.jpg");
+        addImage(seamasterId, "https://images.example.com/seamaster-2.jpg");
+        putInCart(userId, seamasterId, 2);
+        putInCart(userId, speedmasterId, 1);
+        placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
+
+        mockMvc.perform(get("/api/orders").param("userId", userId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].itemCount").value(3))
+                .andExpect(jsonPath("$.content[0].items", hasSize(2)))
+                // The cart has no fixed order, so each watch is found by its name
+                .andExpect(jsonPath("$.content[0].items[?(@.productName == 'Seamaster')].productId")
+                        .value(contains(seamasterId.intValue())))
+                .andExpect(jsonPath("$.content[0].items[?(@.productName == 'Seamaster')].quantity")
+                        .value(contains(2)))
+                .andExpect(jsonPath("$.content[0].items[?(@.productName == 'Seamaster')].thumbnailUrl")
+                        .value(contains("https://images.example.com/seamaster-1.jpg")))
+                .andExpect(jsonPath("$.content[0].items[?(@.productName == 'Speedmaster')].thumbnailUrl")
+                        .value(contains(nullValue())));
     }
 
     // ---------- cancel ----------

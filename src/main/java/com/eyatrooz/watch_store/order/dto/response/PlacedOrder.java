@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.eyatrooz.watch_store.order.entity.Order;
@@ -21,10 +22,10 @@ public record PlacedOrder(
 
     // cancelWindowEndsAt is the creation time plus the window: created at 12:00:00 with 10 seconds ends at 12:00:10.
     // serverTime is the server's clock now, so the frontend can fix a wrong clock on the customer's device
-    public static PlacedOrder from(Order order, int cancelWindowSeconds) {
+    public static PlacedOrder from(Order order, int cancelWindowSeconds, Map<Long, String> thumbnails) {
         var items = order.getItems().stream()
                 .sorted(Comparator.comparing(orderItem -> orderItem.getId()))
-                .map(item -> OrderItemView.from(item))
+                .map(item -> OrderItemView.from(item, thumbnails.get(item.getProduct().getId())))
                 .toList();
 
         return new PlacedOrder(

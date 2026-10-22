@@ -105,6 +105,11 @@ abstract class OrderTestSupport extends IntegrationTest {
         jdbcTemplate.update("UPDATE orders SET created_at = DATE_SUB(created_at, INTERVAL ? SECOND)", seconds);
     }
 
+    // Saves an image row for the product; the first one added is its thumbnail
+    protected void addImage(Long productId, String imageUrl){
+        jdbcTemplate.update("INSERT INTO product_images (product_id, image_url) VALUES (?, ?)", productId, imageUrl);
+    }
+
     protected int stockOf(Long productId){
         return jdbcTemplate.queryForObject(
                 "SELECT quantity FROM inventory WHERE product_id = ?", Integer.class, productId);

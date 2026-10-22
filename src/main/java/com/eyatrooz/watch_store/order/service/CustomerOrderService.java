@@ -12,6 +12,7 @@ import com.eyatrooz.watch_store.order.dto.request.PlaceOrderRequest;
 import com.eyatrooz.watch_store.order.entity.Order;
 import com.eyatrooz.watch_store.order.entity.OrderItem;
 import com.eyatrooz.watch_store.order.helpers.OrderPlacementHelper;
+import com.eyatrooz.watch_store.order.helpers.OrderThumbnailHelper;
 import com.eyatrooz.watch_store.order.helpers.RequestedProduct;
 import com.eyatrooz.watch_store.order.repository.OrderRepository;
 import com.eyatrooz.watch_store.product.helpers.PageRequests;
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -40,6 +42,7 @@ public class CustomerOrderService {
     private final AddressRepository addressRepository;
     private final CartItemRepository cartItemRepository;
     private final InventoryRepository inventoryRepository;
+    private final OrderThumbnailHelper orderThumbnailHelper;
     private final OrderPlacementHelper orderPlacementHelper;
 
     @Value("${app.order.cancel-window-seconds}")
@@ -97,7 +100,7 @@ public class CustomerOrderService {
         log.info("------ Order placed: id={}, userId={}, items={}, total={} ------",
                 order.getId(), userId, requestedProducts.size(), total);
 
-        return PlacedOrder.from(order, cancelWindowSeconds);
+        return PlacedOrder.from(order, cancelWindowSeconds, orderThumbnailHelper.thumbnailsOf(List.of(order)));
     }
 
     // One of the customer's own orders
@@ -108,7 +111,7 @@ public class CustomerOrderService {
 
         log.info("------ Order fetched: id={}, userId={} ------", orderId, userId);
 
-        return OrderDetail.from(order);
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
     }
 
     // The customer's own orders, newest first, one page at a time
@@ -119,7 +122,9 @@ public class CustomerOrderService {
         log.info("------ Orders listed: userId={}, page={}, size={}, count={} ------",
                 userId, page, size, orders.getNumberOfElements());
 
-        return PageResponse.from(orders.map(OrderSummary::from));
+        var thumbnails = orderThumbnailHelper.thumbnailsOf(orders.getContent());
+
+        return PageResponse.from(orders.map(order -> OrderSummary.from(order, thumbnails)));
     }
 
     @Transactional
@@ -144,7 +149,7 @@ public class CustomerOrderService {
         log.info("------ Order cancelled by customer: id={}, userId={}, items={} ------",
                 orderId, userId, sorted.size());
 
-        return OrderDetail.from(order);
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
     }
 
     @Transactional
@@ -160,6 +165,6 @@ public class CustomerOrderService {
 
         log.info("------ Order confirmed by customer: id={}, userId={} ------", orderId, userId);
 
-        return OrderDetail.from(order);
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
     }
 }

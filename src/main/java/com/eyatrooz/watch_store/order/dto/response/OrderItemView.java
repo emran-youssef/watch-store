@@ -4,15 +4,15 @@ import java.math.BigDecimal;
 
 import com.eyatrooz.watch_store.order.entity.OrderItem;
 
-// The name and price are the ones saved in the order, not the product's current ones.
-// Used in the items list of OrderDetail and PlacedOrder
+// One watch on the order page, and in the answer right after placing an order
 public record OrderItemView(
-        Long productId, String productName, int quantity, BigDecimal unitPrice
+        Long productId, String productName, int quantity, BigDecimal unitPrice, String thumbnailUrl
 ) {
 
-    public static OrderItemView from(OrderItem item) {
+    // thumbnailUrl is the product's current first image, or null when it has none
+    public static OrderItemView from(OrderItem item, String thumbnailUrl) {
         return new OrderItemView(
                 item.getProduct().getId(), item.getProductNameSnapshot(),
-                item.getQuantity(), item.getUnitPrice());
+                item.getQuantity(), item.getUnitPrice(), thumbnailUrl);
     }
 }

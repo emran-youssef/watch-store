@@ -9,6 +9,7 @@ import com.eyatrooz.watch_store.order.dto.response.PlacedOrder;
 import com.eyatrooz.watch_store.order.entity.Order;
 import com.eyatrooz.watch_store.order.entity.OrderItem;
 import com.eyatrooz.watch_store.order.helpers.OrderPlacementHelper;
+import com.eyatrooz.watch_store.order.helpers.OrderThumbnailHelper;
 import com.eyatrooz.watch_store.order.helpers.RequestedProduct;
 import com.eyatrooz.watch_store.order.repository.OrderRepository;
 import com.eyatrooz.watch_store.product.entity.Product;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -35,6 +37,7 @@ public class GuestOrderService {
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final InventoryRepository inventoryRepository;
+    private final OrderThumbnailHelper orderThumbnailHelper;
     private final OrderPlacementHelper orderPlacementHelper;
 
     @Value("${app.order.cancel-window-seconds}")
@@ -83,7 +86,7 @@ public class GuestOrderService {
         log.info("------ Guest order placed: id={}, items={}, total={} ------",
                 order.getId(), requestedProducts.size(), total);
 
-        return PlacedOrder.from(order, cancelWindowSeconds);
+        return PlacedOrder.from(order, cancelWindowSeconds, orderThumbnailHelper.thumbnailsOf(List.of(order)));
     }
 
     // A guest's order by its id
@@ -94,7 +97,7 @@ public class GuestOrderService {
 
         log.info("------ Guest order fetched: id={} ------", orderId);
 
-        return OrderDetail.from(order);
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
     }
 
     @Transactional
@@ -120,7 +123,7 @@ public class GuestOrderService {
 
         log.info("------ Order cancelled by guest: id={}, items={} ------", orderId, sorted.size());
 
-        return OrderDetail.from(order);
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
     }
 
     @Transactional
@@ -133,6 +136,6 @@ public class GuestOrderService {
 
         log.info("------ Order confirmed by guest: id={} ------", orderId);
 
-        return OrderDetail.from(order);
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
     }
 }

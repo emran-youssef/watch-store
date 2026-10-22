@@ -10,11 +10,10 @@ import com.eyatrooz.watch_store.order.entity.Order;
 import com.eyatrooz.watch_store.order.entity.OrderItem;
 import com.eyatrooz.watch_store.order.enums.CancelledBy;
 import com.eyatrooz.watch_store.order.enums.OrderStatus;
+import com.eyatrooz.watch_store.order.helpers.OrderThumbnailHelper;
 import com.eyatrooz.watch_store.order.repository.OrderRepository;
 import com.eyatrooz.watch_store.product.helpers.PageRequests;
-import com.eyatrooz.watch_store.product.entity.ProductImage;
 import com.eyatrooz.watch_store.product.repository.InventoryRepository;
-import com.eyatrooz.watch_store.product.repository.ProductImageRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
@@ -23,9 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -34,7 +31,7 @@ public class AdminOrderService {
 
     private final OrderRepository orderRepository;
     private final InventoryRepository inventoryRepository;
-    private final ProductImageRepository productImageRepository;
+    private final OrderThumbnailHelper orderThumbnailHelper;
 
 
     @Transactional(readOnly = true)
@@ -51,7 +48,7 @@ public class AdminOrderService {
         log.info("------ Owner orders listed: status={}, page={}, size={}, count={} ------",
                 status, page, size, orders.getNumberOfElements());
 
-        var thumbnails = thumbnailsOf(orders.getContent());
+        var thumbnails = orderThumbnailHelper.thumbnailsOf(orders.getContent());
 
         return PageResponse.from(orders.map(order -> AdminOrderSummary.from(order, thumbnails)));
     }
@@ -76,7 +73,7 @@ public class AdminOrderService {
         log.info("------ Owner orders searched: status={}, page={}, size={}, count={} ------",
                 status, page, size, orders.getNumberOfElements());
 
-        var thumbnails = thumbnailsOf(orders.getContent());
+        var thumbnails = orderThumbnailHelper.thumbnailsOf(orders.getContent());
 
         return PageResponse.from(orders.map(order -> AdminOrderSummary.from(order, thumbnails)));
     }
@@ -94,7 +91,7 @@ public class AdminOrderService {
 
         log.info("------ Order fetched by owner: id={} ------", orderId);
 
-        return AdminOrderDetail.from(order, thumbnailsOf(List.of(order)));
+        return AdminOrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
     }
 
 
@@ -120,7 +117,7 @@ public class AdminOrderService {
 
         log.info("------ Order cancelled by owner: id={}, items={} ------", orderId, sorted.size());
 
-        return AdminOrderDetail.from(order, thumbnailsOf(List.of(order)));
+        return AdminOrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
     }
 
 
@@ -146,20 +143,6 @@ public class AdminOrderService {
 
         log.info("------ Order status changed by owner: id={}, status={} ------", orderId, status);
 
-        return AdminOrderDetail.from(order, thumbnailsOf(List.of(order)));
-    }
-
-
-    // Each product's first image by product id, in one query; products without images are absent
-    private Map<Long, String> thumbnailsOf(List<Order> orders){
-        var productIds = orders.stream()
-                .flatMap(order -> order.getItems().stream())
-                .map(item -> item.getProduct().getId())
-                .distinct()
-                .toList();
-
-        return productIds.isEmpty() ? Map.of() :
-                productImageRepository.findThumbnails(productIds).stream()
-                        .collect(Collectors.toMap(image -> image.getProduct().getId(), ProductImage::getImageUrl));
+        return AdminOrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
     }
 }
