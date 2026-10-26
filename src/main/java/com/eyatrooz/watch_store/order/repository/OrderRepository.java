@@ -25,9 +25,10 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     @Query("""
             SELECT o FROM Order o
             WHERE o.user.id = :userId
+            AND o.status <> com.eyatrooz.watch_store.order.enums.OrderStatus.CANCELLED
             ORDER BY o.createdAt DESC
             """)
-    // The customer's own orders, newest first, one page at a time
+    // The customer's own orders without cancelled ones, newest first, one page at a time
     Page<Order> listCustomerOrders(@Param("userId") Long userId, Pageable pageable);
 
     @Query("""
