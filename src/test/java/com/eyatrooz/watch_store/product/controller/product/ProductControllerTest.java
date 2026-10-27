@@ -79,6 +79,59 @@ class ProductControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.totalElements").value(1));
     }
 
+    @Test
+    void search_brandAndGenderWord_returnsThatBrandForThatGender() throws Exception {
+        createGenderProducts();
+
+        mockMvc.perform(get("/api/products/search").param("searchText", "rolex men"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].name").value("Submariner"));
+    }
+
+    @Test
+    void search_onlyGenderWord_returnsAllBrandsForThatGender() throws Exception {
+        createGenderProducts();
+
+        mockMvc.perform(get("/api/products/search").param("searchText", "men"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[0].name").value("Seamaster"))
+                .andExpect(jsonPath("$.content[1].name").value("Submariner"));
+    }
+
+    @Test
+    void search_womenOrLadies_returnsOnlyWomensWatches() throws Exception {
+        createGenderProducts();
+
+        for (String text : List.of("women", "ladies")) {
+            mockMvc.perform(get("/api/products/search").param("searchText", text))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content", hasSize(2)))
+                    .andExpect(jsonPath("$.content[0].name").value("Constellation"))
+                    .andExpect(jsonPath("$.content[1].name").value("Datejust"));
+        }
+    }
+
+    @Test
+    void search_bothGenderWords_ignoresGender() throws Exception {
+        createGenderProducts();
+
+        mockMvc.perform(get("/api/products/search").param("searchText", "rolex men women"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[0].name").value("Datejust"))
+                .andExpect(jsonPath("$.content[1].name").value("Submariner"));
+    }
+
+    // Two Rolex and two Omega watches, one men's and one women's each
+    private void createGenderProducts() throws Exception {
+        createProduct("Submariner", "Rolex", "MALE", 3);
+        createProduct("Datejust", "Rolex", "FEMALE", 3);
+        createProduct("Seamaster", "Omega", "MALE", 5);
+        createProduct("Constellation", "Omega", "FEMALE", 5);
+    }
+
     // ---------- brands ----------
 
     @Test
