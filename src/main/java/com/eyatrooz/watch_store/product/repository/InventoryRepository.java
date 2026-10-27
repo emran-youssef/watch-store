@@ -54,17 +54,17 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
             """)
     List<Inventory> listMostExpensiveProducts();
 
-    // In-stock products whose name or brand contains the text, ignoring case, each with its product joined in
+    // In-stock products whose name or brand contains the text and that match the gender, each with its product joined in
     @Query("""
             SELECT i FROM Inventory i JOIN FETCH i.product p
             WHERE i.quantity > 0 AND p.isHidden = FALSE
-                 AND (
-                 LOWER(p.name) LIKE LOWER(CONCAT('%', :text, '%'))
-                 OR LOWER(p.brand) LIKE LOWER(CONCAT('%', :text, '%'))
-                 )
+                 AND (:text IS NULL
+                 OR LOWER(p.name) LIKE LOWER(CONCAT('%', :text, '%'))
+                 OR LOWER(p.brand) LIKE LOWER(CONCAT('%', :text, '%')))
+                 AND (:gender IS NULL OR p.gender = :gender)
             """)
     Page<Inventory> search(
-            @Param("text") String text, Pageable pageable);
+            @Param("text") String text, @Param("gender") Gender gender, Pageable pageable);
 
 
     // Out-of-stock products (quantity is zero) that are not hidden, each with its product joined in

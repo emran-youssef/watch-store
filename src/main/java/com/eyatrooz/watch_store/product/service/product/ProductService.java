@@ -20,7 +20,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -76,10 +79,28 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> search(String text, int page, int size){
-        var inventories = inventoryRepository.search(text.trim(), PageRequests.of(page, size, ProductSort.NEWEST_FIRST));
+        Set<Gender> genders = EnumSet.noneOf(Gender.class);
+        List<String> otherWords = new ArrayList<>();
 
-        log.info("------ Products searched: searchText={}, page={}, size={}, count={} ------",
-                text.trim(), page, size, inventories.getNumberOfElements());
+        // Gender words go to genders, all other words stay as search text
+        for (String word : text.trim().split("\\s+")) {
+            Gender gender = Gender.fromWord(word);
+            if (gender == null) {
+                otherWords.add(word);
+            } else {
+                genders.add(gender);
+            }
+        }
+
+        // Both genders typed means no gender filter
+        Gender gender = genders.size() == 1 ? genders.iterator().next() : null;
+        String searchText = otherWords.isEmpty() ? null : String.join(" ", otherWords);
+
+        var inventories = inventoryRepository.search(
+                searchText, gender, PageRequests.of(page, size, ProductSort.NEWEST_FIRST));
+
+        log.info("------ Products searched: searchText={}, gender={}, page={}, size={}, count={} ------",
+                searchText, gender, page, size, inventories.getNumberOfElements());
 
         return productSummaryAssembler.toSummaries(inventories);
     }
