@@ -29,7 +29,7 @@ public class AdminProductController {
     @GetMapping("/out-of-stock")
     public ResponseEntity<PageResponse<ProductSummary>> listOutOfStock(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "15") int size)
+            @RequestParam(defaultValue = "18") int size)
     {
         return ResponseEntity.ok(adminProductService.listOutOfStockProducts(page, size));
     }
@@ -37,7 +37,7 @@ public class AdminProductController {
     @GetMapping("/hidden")
     public ResponseEntity<PageResponse<ProductSummary>> listHidden(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "15") int size)
+            @RequestParam(defaultValue = "18") int size)
     {
         return ResponseEntity.ok(adminProductService.listHiddenProducts(page, size));
     }

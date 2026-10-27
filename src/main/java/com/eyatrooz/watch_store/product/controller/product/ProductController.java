@@ -36,7 +36,7 @@ public class ProductController {
             @RequestParam(required = false) Movement movement,
             @RequestParam(required = false) ProductSort sort,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "15") int size)
+            @RequestParam(defaultValue = "18") int size)
     {
         return ResponseEntity.ok(productService.listAvailableProducts(brand, gender, movement, sort, page, size));
     }
@@ -55,7 +55,7 @@ public class ProductController {
     public ResponseEntity<PageResponse<ProductSummary>> search(
             @RequestParam String searchText,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "15") int size)
+            @RequestParam(defaultValue = "18") int size)
     {
         return ResponseEntity.ok(productService.search(searchText, page, size));
     }
