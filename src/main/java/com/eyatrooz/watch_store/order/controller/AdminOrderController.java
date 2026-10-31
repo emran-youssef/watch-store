@@ -2,6 +2,7 @@ package com.eyatrooz.watch_store.order.controller;
 
 import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.order.dto.request.ChangeOrderStatusRequest;
+import com.eyatrooz.watch_store.order.dto.response.AdminOrderCounts;
 import com.eyatrooz.watch_store.order.dto.response.AdminOrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.AdminOrderSummary;
 import com.eyatrooz.watch_store.order.enums.OrderStatus;
@@ -38,6 +39,11 @@ public class AdminOrderController {
             @RequestParam OrderStatus status, @RequestParam String searchText,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "5") int size){
         return ResponseEntity.ok(adminOrderService.search(searchText, status, page, size));
+    }
+
+    @GetMapping("/counts")
+    public ResponseEntity<AdminOrderCounts> counts(){
+        return ResponseEntity.ok(adminOrderService.countOrders());
     }
 
     @GetMapping("/{id}")
