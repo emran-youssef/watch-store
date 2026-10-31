@@ -103,4 +103,20 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
     // Used when an order is cancelled, to give its stock back
     int increaseStock(@Param("productId") Long productId, @Param("quantity") int quantity);
 
+    @Query("""
+            SELECT COUNT(i) FROM Inventory i
+            JOIN i.product p
+            WHERE i.quantity > 0 AND p.isHidden = FALSE 
+            """)
+    // How many products are in stock and not hidden: for the owner dashboard badges
+    Long countInStockProducts();
+
+    @Query("""
+            SELECT COUNT(i) FROM Inventory i
+            JOIN i.product p
+            WHERE i.quantity = 0 AND p.isHidden = FALSE 
+            """)
+    // How many products are out of stock and not hidden: for the owner dashboard badges
+    Long countOutOfStockProducts();
+
 }
