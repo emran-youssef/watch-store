@@ -65,4 +65,13 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     Page<Order> search(@Param("searchText") String searchText, @Param("status") OrderStatus status, Pageable pageable);
 
 
+    @Query("""
+            SELECT COUNT(o) FROM Order o
+            WHERE o.status = :status
+            AND (o.cancelledBy IS NULL OR o.cancelledBy = com.eyatrooz.watch_store.order.enums.CancelledBy.OWNER)
+            """)
+    // How many orders have the given status, never ones the customer cancelled: for the owner dashboard badges
+    Long countOrders(@Param("status") OrderStatus status);
+
+
 }
