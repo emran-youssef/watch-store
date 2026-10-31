@@ -1,6 +1,7 @@
 package com.eyatrooz.watch_store.product.controller.product;
 
 import com.eyatrooz.watch_store.common.dto.PageResponse;
+import com.eyatrooz.watch_store.product.dto.product.AdminProductCounts;
 import com.eyatrooz.watch_store.product.dto.product.CreateProductRequest;
 import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
 import com.eyatrooz.watch_store.product.dto.product.UpdateProductRequest;
@@ -40,6 +41,11 @@ public class AdminProductController {
             @RequestParam(defaultValue = "18") int size)
     {
         return ResponseEntity.ok(adminProductService.listHiddenProducts(page, size));
+    }
+
+    @GetMapping("/counts")
+    public ResponseEntity<AdminProductCounts> counts(){
+        return ResponseEntity.ok(adminProductService.productCounts());
     }
 
     @PostMapping

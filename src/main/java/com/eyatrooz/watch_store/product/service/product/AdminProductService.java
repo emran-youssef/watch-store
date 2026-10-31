@@ -3,6 +3,7 @@ package com.eyatrooz.watch_store.product.service.product;
 import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.product.dto.product.AdminProductCounts;
 import com.eyatrooz.watch_store.product.dto.product.CreateProductRequest;
 import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
 import com.eyatrooz.watch_store.product.dto.product.UpdateProductRequest;
@@ -117,6 +118,20 @@ public class AdminProductService {
         log.info("------ Product restored: id={} ------", productId);
 
         return ProductSummary.from(product, inventory.getQuantity());
+    }
+
+    @Transactional(readOnly = true)
+    // The product count of each tab for the owner dashboard badges
+    public AdminProductCounts productCounts(){
+        Long hidden = productRepository.countHiddenProducts();
+        Long inStock = inventoryRepository.countInStockProducts();
+        Long outOfStock = inventoryRepository.countOutOfStockProducts();
+
+        log.info("------ Owner product counts: inStock={}, outOfStock={}, hidden={} ------",
+                inStock, outOfStock, hidden);
+
+        return new AdminProductCounts(hidden, inStock, outOfStock);
+
     }
 
 }
