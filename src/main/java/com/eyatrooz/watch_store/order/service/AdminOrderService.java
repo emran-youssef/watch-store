@@ -4,6 +4,7 @@ import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.order.dto.request.ChangeOrderStatusRequest;
+import com.eyatrooz.watch_store.order.dto.response.AdminOrderCounts;
 import com.eyatrooz.watch_store.order.dto.response.AdminOrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.AdminOrderSummary;
 import com.eyatrooz.watch_store.order.entity.Order;
@@ -144,5 +145,21 @@ public class AdminOrderService {
         log.info("------ Order status changed by owner: id={}, status={} ------", orderId, status);
 
         return AdminOrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
+    }
+
+    @Transactional(readOnly = true)
+    // The order count of each status for the owner dashboard badges; never PENDING
+    public AdminOrderCounts countOrders(){
+
+        Long confirmed = orderRepository.countOrders(OrderStatus.CONFIRMED);
+        Long outForDelivery = orderRepository.countOrders(OrderStatus.OUT_FOR_DELIVERY);
+        Long delivered = orderRepository.countOrders(OrderStatus.DELIVERED);
+        Long cancelled = orderRepository.countOrders(OrderStatus.CANCELLED);
+
+        log.info("------ Owner order counts: confirmed={}, outForDelivery={}, delivered={}, cancelled={} ------",
+                confirmed, outForDelivery, delivered, cancelled);
+
+        return new AdminOrderCounts(confirmed, outForDelivery, delivered, cancelled);
+
     }
 }
