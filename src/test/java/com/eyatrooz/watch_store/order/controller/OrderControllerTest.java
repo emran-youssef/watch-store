@@ -2,7 +2,6 @@ package com.eyatrooz.watch_store.order.controller;
 
 import com.jayway.jsonpath.JsonPath;
 import com.eyatrooz.watch_store.order.job.AutoConfirmOrdersJob;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -470,7 +469,6 @@ class OrderControllerTest extends OrderTestSupport {
     }
 
     @Test
-    @Disabled("Turned on again once the @Version lock is added")
     void cancelAndConfirm_atTheSameMoment_onlyOneWins_andTheStockMatchesTheWinner() throws Exception {
         Long userId = registerCustomer("sara@example.com");
         Long productId = createProduct("Seamaster", "Omega", 5);

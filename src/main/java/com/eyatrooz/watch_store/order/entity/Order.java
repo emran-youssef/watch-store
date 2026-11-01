@@ -72,6 +72,11 @@ public class Order {
 	@Column(name = "cancelled_by", length = 20)
 	private CancelledBy cancelledBy;
 
+	// Two requests changing this order at once: only the first save wins
+	@Version
+	@Column(nullable = false)
+	private Long version;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 

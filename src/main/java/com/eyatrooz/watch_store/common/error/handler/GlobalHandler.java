@@ -6,6 +6,7 @@ import com.eyatrooz.watch_store.common.error.response.ErrorResponse;
 import lombok.extern.slf4j.Slf4j;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -23,9 +24,13 @@ import java.util.List;
 public class GlobalHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request){
+    public ResponseEntity<ErrorResponse> handleValidation(
+            MethodArgumentNotValidException ex,
+            HttpServletRequest request)
+    {
         List<ErrorResponse.FieldErrorItem> fieldErrors = ex.getBindingResult().getFieldErrors()
-                .stream().map(fieldError -> new ErrorResponse.FieldErrorItem(fieldError.getField(), fieldError.getDefaultMessage()))
+                .stream()
+                .map(fieldError -> new ErrorResponse.FieldErrorItem(fieldError.getField(), fieldError.getDefaultMessage()))
                 .toList();
 
         var response = ErrorResponse
@@ -60,7 +65,10 @@ public class GlobalHandler {
 
     // Uploaded file bigger than spring.servlet.multipart.max-file-size (5 MB)
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<ErrorResponse> handleFileTooLarge(MaxUploadSizeExceededException ex, HttpServletRequest request){
+    public ResponseEntity<ErrorResponse> handleFileTooLarge(
+            MaxUploadSizeExceededException ex,
+            HttpServletRequest request)
+    {
         var response = ErrorResponse
                 .build(ErrorType.INVALID_FILE, "The image must be 5 MB or smaller", List.of(), request.getRequestURI());
 
@@ -68,11 +76,28 @@ public class GlobalHandler {
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<ErrorResponse> handleNoResourceFound(NoResourceFoundException ex, HttpServletRequest request){
+    public ResponseEntity<ErrorResponse> handleNoResourceFound(
+            NoResourceFoundException ex,
+            HttpServletRequest request)
+    {
         var response = ErrorResponse
                 .build(ErrorType.NOT_FOUND, "The page you are looking for doesn't exist.", List.of(), request.getRequestURI());
 
         return ResponseEntity.status(ErrorType.NOT_FOUND.getStatus()).body(response);
+    }
+
+    // Another request changed the same order first: the @Version check failed
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleOptimisticLock(
+            OptimisticLockingFailureException ex,
+            HttpServletRequest request)
+    {
+        var response = ErrorResponse
+                .build(ErrorType.INVALID_STATUS_TRANSITION,
+                        "This order was just updated. Please refresh and try again.",
+                        List.of(), request.getRequestURI());
+
+        return ResponseEntity.status(ErrorType.INVALID_STATUS_TRANSITION.getStatus()).body(response);
     }
 
     @ExceptionHandler(Exception.class)
