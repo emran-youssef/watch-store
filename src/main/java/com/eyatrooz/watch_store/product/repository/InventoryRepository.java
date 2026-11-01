@@ -82,8 +82,6 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
             """)
     Page<Inventory> listHiddenProducts(Pageable pageable);
 
-
-
     @Modifying
     @Query("""
             UPDATE Inventory i

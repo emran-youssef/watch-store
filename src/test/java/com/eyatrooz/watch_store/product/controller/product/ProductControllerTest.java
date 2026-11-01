@@ -51,7 +51,7 @@ class ProductControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.content[0].name").value("Submariner"))
                 .andExpect(jsonPath("$.content[1].name").value("Seamaster"))
                 .andExpect(jsonPath("$.page").value(0))
-                .andExpect(jsonPath("$.size").value(18))
+                .andExpect(jsonPath("$.size").value(20))
                 .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.totalPages").value(1));
     }
