@@ -20,6 +20,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -51,18 +52,18 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> listAvailableProducts(
-            String brand, Gender gender, Movement movement, ProductSort sort, int page, int size){
-        // A missing or blank brand means all brands, a missing gender means both, a missing movement means any
+            String brand, Gender gender, Movement movement, BigDecimal maxPrice, ProductSort sort, int page, int size){
+        // A missing or blank brand means all brands, a missing gender means both, a missing movement or max price means any
         String brandFilter = (brand == null || brand.isBlank()) ? null : brand.trim();
 
         // A missing sort means newest first
         ProductSort productSort = (sort == null) ? ProductSort.NEWEST : sort;
 
         var inventories = inventoryRepository.listAvailableProducts(
-                brandFilter, gender, movement, productSort.name(), PageRequests.of(page, size, Sort.unsorted()));
+                brandFilter, gender, movement, maxPrice, productSort.name(), PageRequests.of(page, size, Sort.unsorted()));
 
-        log.info("------ Products listed: brand={}, gender={}, movement={}, sort={}, page={}, size={}, count={} ------",
-                brandFilter, gender, movement, productSort, page, size, inventories.getNumberOfElements());
+        log.info("------ Products listed: brand={}, gender={}, movement={}, maxPrice={}, sort={}, page={}, size={}, count={} ------",
+                brandFilter, gender, movement, maxPrice, productSort, page, size, inventories.getNumberOfElements());
 
         return productSummaryAssembler.toSummaries(inventories);
     }
