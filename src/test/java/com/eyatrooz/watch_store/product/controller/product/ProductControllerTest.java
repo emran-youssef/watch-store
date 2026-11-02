@@ -267,6 +267,25 @@ class ProductControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.totalElements").value(3));
     }
 
+    // ---------- list by max price ----------
+
+    @Test
+    void listByMaxPrice_returnsOnlyCheaperProducts_andLeavesOutTheExactPrice() throws Exception {
+        createProductWithPrice("F-91W", "49.99", 5);
+        createProductWithPrice("Tank", "99.99", 5);
+        createProductWithPrice("Presage", "100.00", 5);
+        createProductWithPrice("Seamaster", "150.00", 5);
+        createProductWithPrice("Speedmaster", "80.00", 0);
+
+        // Presage at exactly 100 is left out, and so is the out-of-stock Speedmaster
+        mockMvc.perform(get("/api/products").param("maxPrice", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[0].name").value("Tank"))
+                .andExpect(jsonPath("$.content[1].name").value("F-91W"))
+                .andExpect(jsonPath("$.totalElements").value(2));
+    }
+
     // ---------- featured ----------
 
     @Test
