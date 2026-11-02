@@ -26,8 +26,8 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
     @EntityGraph(attributePaths = "product")
     Optional<Inventory> findAvailableInventory(@Param("id") Long productId);
 
-    // The customer's product list: in-stock products, optionally filtered by brand, gender, movement and/or max price
-    // (null = no filter; max price is not included), sorted by price ('PRICE_DESC' or 'PRICE_ASC') or newest first by default.
+    // The customer's product list: in-stock products, optionally filtered by brand, gender, movement and/or price range
+    // (null = no filter; min price is included, max price is not), sorted by price ('PRICE_DESC' or 'PRICE_ASC') or newest first by default.
     // Each with its product joined in
     @Query(value = """
             SELECT i FROM Inventory i JOIN FETCH i.product p
@@ -36,6 +36,7 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
             AND (:brand IS NULL OR LOWER(p.brand) = LOWER(:brand))
             AND (:gender IS NULL OR p.gender = :gender)
             AND (:movement IS NULL OR p.movement = :movement)
+            AND (:minPrice IS NULL OR p.price >= :minPrice)
             AND (:maxPrice IS NULL OR p.price < :maxPrice)
             ORDER BY
                 CASE WHEN :sort = 'PRICE_DESC' THEN p.price END DESC,
@@ -44,7 +45,8 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
             """)
     Page<Inventory> listAvailableProducts(
             @Param("brand") String brand, @Param("gender") Gender gender, @Param("movement") Movement movement,
-            @Param("maxPrice") BigDecimal maxPrice, @Param("sort") String sort, Pageable pageable);
+            @Param("minPrice") BigDecimal minPrice, @Param("maxPrice") BigDecimal maxPrice,
+            @Param("sort") String sort, Pageable pageable);
 
     // The 6 most expensive in-stock products (same price: newest first), each with its product joined in
     @Query("""

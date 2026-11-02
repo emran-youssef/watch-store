@@ -52,18 +52,20 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> listAvailableProducts(
-            String brand, Gender gender, Movement movement, BigDecimal maxPrice, ProductSort sort, int page, int size){
-        // A missing or blank brand means all brands, a missing gender means both, a missing movement or max price means any
+            String brand, Gender gender, Movement movement, BigDecimal minPrice, BigDecimal maxPrice,
+            ProductSort sort, int page, int size){
+        // A missing or blank brand means all brands, a missing gender means both, a missing movement or price means any
         String brandFilter = (brand == null || brand.isBlank()) ? null : brand.trim();
 
         // A missing sort means newest first
         ProductSort productSort = (sort == null) ? ProductSort.NEWEST : sort;
 
         var inventories = inventoryRepository.listAvailableProducts(
-                brandFilter, gender, movement, maxPrice, productSort.name(), PageRequests.of(page, size, Sort.unsorted()));
+                brandFilter, gender, movement, minPrice, maxPrice, productSort.name(),
+                PageRequests.of(page, size, Sort.unsorted()));
 
-        log.info("------ Products listed: brand={}, gender={}, movement={}, maxPrice={}, sort={}, page={}, size={}, count={} ------",
-                brandFilter, gender, movement, maxPrice, productSort, page, size, inventories.getNumberOfElements());
+        log.info("------ Products listed: brand={}, gender={}, movement={}, minPrice={}, maxPrice={}, sort={}, page={}, size={}, count={} ------",
+                brandFilter, gender, movement, minPrice, maxPrice, productSort, page, size, inventories.getNumberOfElements());
 
         return productSummaryAssembler.toSummaries(inventories);
     }

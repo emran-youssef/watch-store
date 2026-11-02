@@ -35,12 +35,14 @@ public class ProductController {
             @RequestParam(required = false) String brand,
             @RequestParam(required = false) Gender gender,
             @RequestParam(required = false) Movement movement,
+            @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(required = false) ProductSort sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size)
     {
-        return ResponseEntity.ok(productService.listAvailableProducts(brand, gender, movement, maxPrice, sort, page, size));
+        return ResponseEntity.ok(productService.listAvailableProducts(
+                brand, gender, movement, minPrice, maxPrice, sort, page, size));
     }
 
     @GetMapping("/featured")
