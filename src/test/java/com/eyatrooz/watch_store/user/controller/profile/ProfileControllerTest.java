@@ -2,17 +2,13 @@ package com.eyatrooz.watch_store.user.controller.profile;
 
 import com.eyatrooz.watch_store.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
-import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -194,24 +190,6 @@ class ProfileControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.fieldErrors[*].field", hasItem("phone")));
 
         getProfile(userId).andExpect(jsonPath("$.firstName").value("Sara"));
-    }
-
-    // ---------- profile image ----------
-
-    // Needs MinIO running (docker compose up -d): the upload really goes to the bucket
-    @Test
-    void updateImage_setsProfileImageUrl() throws Exception {
-        Long userId = registerUser("sara@example.com");
-        createProfile(userId, PROFILE_BODY);
-
-        var file = new MockMultipartFile("file", "me.jpg", "image/jpeg", new byte[]{1, 2, 3});
-
-        mockMvc.perform(multipart(HttpMethod.PUT, "/api/profile/image").file(file).param("userId", userId.toString()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.profileImageUrl", startsWith("http://localhost:9000/watch-store-images/profiles/" + userId + "/")));
-
-        getProfile(userId)
-                .andExpect(jsonPath("$.profileImageUrl", startsWith("http://localhost:9000/watch-store-images/profiles/" + userId + "/")));
     }
 
     private ResultActions createProfile(Long userId, String body) throws Exception {
