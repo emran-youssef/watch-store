@@ -1,0 +1,74 @@
+# Name shown in GitHub's Actions tab
+name: CI
+
+# When to run
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    # Fresh Linux machine for every run
+    runs-on: ubuntu-latest
+
+    # MySQL running beside the job
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: watch_store_test
+        ports:
+          - 3307:3306
+        # Wait until MySQL is ready
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    # Values that application-test.yaml reads
+    env:
+      DB_USER: root
+      DB_PASSWORD: root
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+
+    steps:
+      # Get the code: pre-built github action that downloads (checkout) the repository's code into the runner
+      - uses: actions/checkout@v4
+
+      # Start MinIO and wait until it is up
+      - name: Start MinIO
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=$MINIO_ROOT_USER \
+            -e MINIO_ROOT_PASSWORD=$MINIO_ROOT_PASSWORD \
+            minio/minio server /data
+          until curl -sf http://localhost:9000/minio/health/live; do sleep 1; done
+
+      # Create the bucket the tests upload to
+      - name: Create bucket
+        run: |
+          docker run --rm --network host --entrypoint sh minio/mc -c "
+            mc alias set local http://localhost:9000 $MINIO_ROOT_USER $MINIO_ROOT_PASSWORD &&
+            mc mb local/watch-store-images &&
+            mc anonymous set download local/watch-store-images"
+
+      # Install Java 21 and cache Maven downloads
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Let Linux run the Maven wrapper
+      - name: Make mvnw executable
+        run: chmod +x mvnw
+
+      # Compile, run all tests, build the jar
+      # "verify" runs Maven's phases in order: compile → test → package (jar), stops on first failure
+      - name: Build and test
+        run: ./mvnw -B verify
