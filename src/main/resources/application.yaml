@@ -27,6 +27,23 @@ spring:
     multipart:
       max-file-size: 5MB
       max-request-size: 5MB
+  # Emails go through Gmail SMTP; login with the Gmail address and an app password from .env
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          # Encrypt the connection before the password is sent
+          starttls:
+            enable: true
+          # Give up after 5 seconds instead of waiting forever
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
 
 # How long a customer or guest can cancel a new order by themselves; after that it is confirmed automatically
 app:
@@ -34,8 +51,17 @@ app:
     cancel-window-seconds: 10
     # How often the job that confirms orders after the cancel window runs
     auto-confirm-seconds: 5
+  # Turned off in tests so no real email is sent
+  email:
+    enabled: true
+    # Gmail only allows sending from your own address
+    from: ${MAIL_USERNAME}
 
 management:
+  # Health doesn't check Gmail, so the app isn't DOWN when email is down
+  health:
+    mail:
+      enabled: false
   endpoints:
     web:
       # Health is served at /api/health,  only health is exposed, no link list at /api
