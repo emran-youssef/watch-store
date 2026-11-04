@@ -46,13 +46,13 @@ jobs:
           docker run -d --name minio -p 9000:9000 \
             -e MINIO_ROOT_USER=$MINIO_ROOT_USER \
             -e MINIO_ROOT_PASSWORD=$MINIO_ROOT_PASSWORD \
-            minio/minio server /data
+            quay.io/minio/minio server /data
           until curl -sf http://localhost:9000/minio/health/live; do sleep 1; done
 
       # Create the bucket the tests upload to
       - name: Create bucket
         run: |
-          docker run --rm --network host --entrypoint sh minio/mc -c "
+          docker run --rm --network host --entrypoint sh quay.io/minio/mc -c "
             mc alias set local http://localhost:9000 $MINIO_ROOT_USER $MINIO_ROOT_PASSWORD &&
             mc mb local/watch-store-images &&
             mc anonymous set download local/watch-store-images"
