@@ -30,7 +30,8 @@ spring:
   # Emails go through Gmail SMTP; login with the Gmail address and an app password from .env
   mail:
     host: smtp.gmail.com
-    port: 587
+    # 465 = SSL from the start; 587 is blocked on the dev network
+    port: 465
     username: ${MAIL_USERNAME}
     password: ${MAIL_PASSWORD}
     properties:
@@ -38,7 +39,7 @@ spring:
         smtp:
           auth: true
           # Encrypt the connection before the password is sent
-          starttls:
+          ssl:
             enable: true
           # Give up after 5 seconds instead of waiting forever
           connectiontimeout: 5000
