@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<!-- One design for every order email; the listener fills title, lines and number -->
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title}">Order update</title>
+</head>
+<body style="margin:0; padding:0; background-color:#ffffff;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#ffffff;">
+    <tr>
+        <td align="center" style="padding:48px 16px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
+
+                <!-- Store name -->
+                <tr>
+                    <td align="center" style="padding:0 0 32px 0; border-bottom:1px solid #e0e0e0; font-family:Georgia, 'Times New Roman', serif; font-size:28px; font-weight:bold; letter-spacing:0.04em; text-transform:uppercase; color:#000000;">
+                        MIQAT
+                    </td>
+                </tr>
+
+                <!-- Title -->
+                <tr>
+                    <td align="center" style="padding:40px 0 16px 0; font-family:Arial, Helvetica, sans-serif; font-size:20px; font-weight:300; letter-spacing:0.08em; text-transform:uppercase; color:#16191b;"
+                        th:text="${title}">
+                        Your order is confirmed
+                    </td>
+                </tr>
+
+                <!-- Message -->
+                <tr>
+                    <td align="center" style="padding:0 0 32px 0;">
+                        <p th:each="line : ${lines}" th:text="${line}"
+                           style="margin:0 0 8px 0; font-family:Arial, Helvetica, sans-serif; font-size:15px; font-weight:normal; line-height:1.6; color:#16191b;">
+                            Message line
+                        </p>
+                    </td>
+                </tr>
+
+                <!-- Order number -->
+                <tr>
+                    <td align="center" style="padding:0 0 40px 0; border-bottom:1px solid #e0e0e0;">
+                        <div style="font-family:Arial, Helvetica, sans-serif; font-size:11px; letter-spacing:0.2em; text-transform:uppercase; color:#16191b;">
+                            Order
+                        </div>
+                        <div th:text="'#' + ${number}"
+                             style="margin-top:6px; font-family:Arial, Helvetica, sans-serif; font-size:15px; letter-spacing:0.08em; color:#16191b;">
+                            #3F2A9C1E
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Footer -->
+                <tr>
+                    <td align="center" style="padding:24px 0 0 0; font-family:Georgia, 'Times New Roman', serif; font-size:13px; font-weight:bold; letter-spacing:0.04em; text-transform:uppercase; color:#16191b;">
+                        MIQAT
+                    </td>
+                </tr>
+
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

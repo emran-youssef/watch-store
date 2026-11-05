@@ -8,6 +8,8 @@ import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.PlacedOrder;
 import com.eyatrooz.watch_store.order.entity.Order;
 import com.eyatrooz.watch_store.order.entity.OrderItem;
+import com.eyatrooz.watch_store.order.enums.OrderStatus;
+import com.eyatrooz.watch_store.order.event.OrderEmailEvent;
 import com.eyatrooz.watch_store.order.helpers.OrderPlacementHelper;
 import com.eyatrooz.watch_store.order.helpers.OrderThumbnailHelper;
 import com.eyatrooz.watch_store.order.helpers.RequestedProduct;
@@ -18,6 +20,7 @@ import com.eyatrooz.watch_store.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +42,7 @@ public class GuestOrderService {
     private final InventoryRepository inventoryRepository;
     private final OrderThumbnailHelper orderThumbnailHelper;
     private final OrderPlacementHelper orderPlacementHelper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${app.order.cancel-window-seconds}")
     private int cancelWindowSeconds;
@@ -133,6 +137,9 @@ public class GuestOrderService {
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
 
         order.confirm();
+
+        // The "order placed" email goes out only after this change is saved
+        eventPublisher.publishEvent(new OrderEmailEvent(order.contactEmail(), orderId, OrderStatus.CONFIRMED));
 
         log.info("------ Order confirmed by guest: id={} ------", orderId);
 

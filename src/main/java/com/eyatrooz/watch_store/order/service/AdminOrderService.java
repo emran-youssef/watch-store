@@ -11,12 +11,14 @@ import com.eyatrooz.watch_store.order.entity.Order;
 import com.eyatrooz.watch_store.order.entity.OrderItem;
 import com.eyatrooz.watch_store.order.enums.CancelledBy;
 import com.eyatrooz.watch_store.order.enums.OrderStatus;
+import com.eyatrooz.watch_store.order.event.OrderEmailEvent;
 import com.eyatrooz.watch_store.order.helpers.OrderThumbnailHelper;
 import com.eyatrooz.watch_store.order.repository.OrderRepository;
 import com.eyatrooz.watch_store.product.helpers.PageRequests;
 import com.eyatrooz.watch_store.product.repository.InventoryRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +35,7 @@ public class AdminOrderService {
     private final OrderRepository orderRepository;
     private final InventoryRepository inventoryRepository;
     private final OrderThumbnailHelper orderThumbnailHelper;
+    private final ApplicationEventPublisher eventPublisher;
 
 
     @Transactional(readOnly = true)
@@ -116,6 +119,9 @@ public class AdminOrderService {
         for (OrderItem item : sorted)
             inventoryRepository.increaseStock(item.getProduct().getId(), item.getQuantity());
 
+        // The customer or guest gets a "cancelled" email only after this change is saved
+        eventPublisher.publishEvent(new OrderEmailEvent(order.contactEmail(), orderId, OrderStatus.CANCELLED));
+
         log.info("------ Order cancelled by owner: id={}, items={} ------", orderId, sorted.size());
 
         return AdminOrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
@@ -141,6 +147,9 @@ public class AdminOrderService {
             default -> throw new ApiException(ErrorType.VALIDATION_FAILED,
                     "An order can only be sent out for delivery or marked as delivered");
         }
+
+        // The customer or guest gets an email only after this change is saved
+        eventPublisher.publishEvent(new OrderEmailEvent(order.contactEmail(), orderId, status));
 
         log.info("------ Order status changed by owner: id={}, status={} ------", orderId, status);
 

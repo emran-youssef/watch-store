@@ -2,10 +2,13 @@ package com.eyatrooz.watch_store.order.job;
 
 import com.eyatrooz.watch_store.cart.repository.CartItemRepository;
 import com.eyatrooz.watch_store.order.entity.Order;
+import com.eyatrooz.watch_store.order.enums.OrderStatus;
+import com.eyatrooz.watch_store.order.event.OrderEmailEvent;
 import com.eyatrooz.watch_store.order.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +23,7 @@ public class AutoConfirmOrdersJob {
 
     private final OrderRepository orderRepository;
     private final CartItemRepository cartItemRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${app.order.cancel-window-seconds}")
     private int cancelWindowSeconds;
@@ -40,6 +44,9 @@ public class AutoConfirmOrdersJob {
             // A guest order has no user, and a guest has no cart on the backend
             if (order.getUser() != null)
                 cartItemRepository.removeOrderedProducts(order.getUser().getId(), order.getId());
+
+            // The "order placed" email goes out only after all the confirms are saved
+            eventPublisher.publishEvent(new OrderEmailEvent(order.contactEmail(), order.getId(), OrderStatus.CONFIRMED));
         }
 
         if (confirmed > 0)

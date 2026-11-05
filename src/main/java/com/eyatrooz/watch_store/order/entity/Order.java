@@ -140,6 +140,11 @@ public class Order {
 		this.status = OrderStatus.DELIVERED;
 	}
 
+	// The email to write to: the customer's account email, or the guest's checkout email
+	public String contactEmail() {
+		return user != null ? user.getEmail() : guestEmail;
+	}
+
 	private void requireStatus(OrderStatus expected, String message) {
 		if (this.status != expected)
 			throw new ApiException(ErrorType.INVALID_STATUS_TRANSITION, message);
