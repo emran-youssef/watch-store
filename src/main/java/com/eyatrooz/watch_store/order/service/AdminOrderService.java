@@ -105,7 +105,7 @@ public class AdminOrderService {
 
         log.info("------ Order fetched by owner: id={} ------", orderId);
 
-        return AdminOrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
+        return AdminOrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profilesOf(List.of(order)));
     }
 
 
@@ -134,7 +134,7 @@ public class AdminOrderService {
 
         log.info("------ Order cancelled by owner: id={}, items={} ------", orderId, sorted.size());
 
-        return AdminOrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
+        return AdminOrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profilesOf(List.of(order)));
     }
 
 
@@ -163,7 +163,7 @@ public class AdminOrderService {
 
         log.info("------ Order status changed by owner: id={}, status={} ------", orderId, status);
 
-        return AdminOrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
+        return AdminOrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profilesOf(List.of(order)));
     }
 
     @Transactional(readOnly = true)
