@@ -16,6 +16,9 @@ import com.eyatrooz.watch_store.order.helpers.OrderThumbnailHelper;
 import com.eyatrooz.watch_store.order.repository.OrderRepository;
 import com.eyatrooz.watch_store.product.helpers.PageRequests;
 import com.eyatrooz.watch_store.product.repository.InventoryRepository;
+import com.eyatrooz.watch_store.user.entity.Profile;
+import com.eyatrooz.watch_store.user.entity.User;
+import com.eyatrooz.watch_store.user.repository.ProfileRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -25,7 +28,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -36,6 +43,7 @@ public class AdminOrderService {
     private final InventoryRepository inventoryRepository;
     private final OrderThumbnailHelper orderThumbnailHelper;
     private final ApplicationEventPublisher eventPublisher;
+    private final ProfileRepository profileRepository;
 
 
     @Transactional(readOnly = true)
@@ -53,8 +61,9 @@ public class AdminOrderService {
                 status, page, size, orders.getNumberOfElements());
 
         var thumbnails = orderThumbnailHelper.thumbnailsOf(orders.getContent());
+        var profiles = profilesOf(orders.getContent());
 
-        return PageResponse.from(orders.map(order -> AdminOrderSummary.from(order, thumbnails)));
+        return PageResponse.from(orders.map(order -> AdminOrderSummary.from(order, thumbnails, profiles)));
     }
 
 
@@ -78,8 +87,9 @@ public class AdminOrderService {
                 status, page, size, orders.getNumberOfElements());
 
         var thumbnails = orderThumbnailHelper.thumbnailsOf(orders.getContent());
+        var profiles = profilesOf(orders.getContent());
 
-        return PageResponse.from(orders.map(order -> AdminOrderSummary.from(order, thumbnails)));
+        return PageResponse.from(orders.map(order -> AdminOrderSummary.from(order, thumbnails, profiles)));
     }
 
 
@@ -170,5 +180,19 @@ public class AdminOrderService {
 
         return new AdminOrderCounts(confirmed, outForDelivery, delivered, cancelled);
 
+    }
+
+    // The profiles of the customers on this page, by user id; guest orders are skipped
+    private Map<Long, Profile> profilesOf(List<Order> orders){
+        var userIds = orders.stream()
+                .map(Order::getUser)
+                .filter(Objects::nonNull)
+                .map(User::getId)
+                .collect(Collectors.toSet());
+
+        if (userIds.isEmpty()) return Map.of();
+
+        return profileRepository.findAllByUserIds(userIds).stream()
+                .collect(Collectors.toMap(Profile::getUserId, Function.identity()));
     }
 }
