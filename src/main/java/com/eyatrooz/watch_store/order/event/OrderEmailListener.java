@@ -17,30 +17,34 @@ public class OrderEmailListener {
     private final EmailService emailService;
     private final ITemplateEngine templateEngine;
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     // Runs only after the order change is saved; a rolled-back change sends nothing
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onOrderChanged(OrderEmailEvent event){
         String title;
         List<String> lines;
 
-        switch (event.status()) {
-            case CONFIRMED -> {
+        switch (event.status()){
+            case CONFIRMED ->
+            {
                 title = "Your order has been placed";
                 lines = List.of("Thank you for your order.",
                         "We'll let you know when it's on the way.");
             }
-            case OUT_FOR_DELIVERY -> {
+            case OUT_FOR_DELIVERY ->
+            {
                 title = "Your order is on the way";
                 lines = List.of("Your order is out for delivery.",
                         "Please keep your phone close, the driver may call you.",
                         "Payment is cash on delivery.");
             }
-            case DELIVERED -> {
+            case DELIVERED ->
+            {
                 title = "Your order was delivered";
                 lines = List.of("Your order was delivered.",
                         "Thank you for shopping with us.");
             }
-            case CANCELLED -> {
+            case CANCELLED ->
+            {
                 title = "Your order was cancelled";
                 lines = List.of("Sorry, your order was cancelled by the store.",
                         "If you have questions, please contact us.");
