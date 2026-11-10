@@ -57,6 +57,10 @@ app:
     enabled: true
     # Gmail only allows sending from your own address
     from: ${MAIL_USERNAME}
+  # Login token: signed with the secret from .env; 1 day until the refresh token is added
+  jwt:
+    secret: ${JWT_SECRET}
+    lifetime: 1d
 
 management:
   # Health doesn't check Gmail, so the app isn't DOWN when email is down

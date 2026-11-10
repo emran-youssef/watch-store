@@ -18,6 +18,10 @@ app:
     enabled: false
     from: test@example.com
 
+  # Fixed fake key, so tests and CI start without .env
+  jwt:
+    secret: test-only-secret-key-not-for-real-use-1234
+
   # MinIO from docker-compose
   storage:
     endpoint: http://localhost:${MINIO_API_PORT:9000}
