@@ -10,6 +10,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -23,29 +25,35 @@ public class CustomerOrderController {
 
     @PostMapping
     public ResponseEntity<PlacedOrder> placeOrder(
-            @RequestParam Long userId, @Valid @RequestBody PlaceOrderRequest request){
+            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PlaceOrderRequest request){
+        // The token's subject is the logged-in user's id (set in TokenService.createToken)
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.status(HttpStatus.CREATED).body(orderService.placeOrder(userId, request));
     }
 
     @GetMapping
     public ResponseEntity<PageResponse<OrderSummary>> list(
-            @RequestParam Long userId,
+            @AuthenticationPrincipal Jwt jwt,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "5") int size){
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(orderService.listOrders(userId, page, size));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<OrderDetail> get(@PathVariable UUID id, @RequestParam Long userId){
+    public ResponseEntity<OrderDetail> get(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt){
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(orderService.getOrder(userId, id));
     }
 
     @PostMapping("/{id}/cancel")
-    public ResponseEntity<OrderDetail> cancel(@PathVariable UUID id, @RequestParam Long userId){
+    public ResponseEntity<OrderDetail> cancel(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt){
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(orderService.cancelOrder(id, userId));
     }
 
     @PostMapping("/{id}/confirm")
-    public ResponseEntity<OrderDetail> confirm(@PathVariable UUID id, @RequestParam Long userId){
+    public ResponseEntity<OrderDetail> confirm(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt){
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(orderService.confirmOrder(id, userId));
     }
 }

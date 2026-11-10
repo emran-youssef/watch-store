@@ -7,6 +7,8 @@ import com.eyatrooz.watch_store.cart.service.CartService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -17,24 +19,29 @@ public class CartController {
     private final CartService cartService;
 
     @GetMapping
-    public ResponseEntity<CartResponse> get(@RequestParam Long userId){
+    public ResponseEntity<CartResponse> get(@AuthenticationPrincipal Jwt jwt){
+        // The token's subject is the logged-in user's id (set in TokenService.createToken)
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(cartService.getCart(userId));
     }
 
     @PostMapping("/items")
     public ResponseEntity<CartResponse> addToCart(
-            @RequestParam Long userId, @Valid @RequestBody AddCartItemRequest request){
+            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AddCartItemRequest request){
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(cartService.addToCart(userId, request));
     }
 
     @PutMapping("/items/{itemId}")
     public ResponseEntity<CartResponse> updateCartItem(
-            @PathVariable Long itemId, @RequestParam Long userId, @Valid @RequestBody UpdateCartItemRequest request){
+            @PathVariable Long itemId, @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateCartItemRequest request){
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(cartService.updateCartItem(userId, itemId, request));
     }
 
     @DeleteMapping("/items/{itemId}")
-    public ResponseEntity<CartResponse> removeCartItem(@PathVariable Long itemId, @RequestParam Long userId){
+    public ResponseEntity<CartResponse> removeCartItem(@PathVariable Long itemId, @AuthenticationPrincipal Jwt jwt){
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(cartService.removeCartItem(userId, itemId));
     }
 }

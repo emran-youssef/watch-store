@@ -9,6 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -21,28 +23,33 @@ public class ProfileController {
 
     @PostMapping
     public ResponseEntity<ProfileResponse> create(
-            @RequestParam Long userId,  @Valid @RequestBody ProfileRequest request){
+            @AuthenticationPrincipal Jwt jwt,  @Valid @RequestBody ProfileRequest request){
 
+        // The token's subject is the logged-in user's id (set in TokenService.createToken)
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.status(HttpStatus.CREATED).body(profileService.create(userId, request));
     }
 
     @GetMapping
-    public ResponseEntity<ProfileResponse> get(@RequestParam Long userId){
+    public ResponseEntity<ProfileResponse> get(@AuthenticationPrincipal Jwt jwt){
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(profileService.get(userId));
     }
 
     @PatchMapping
     public ResponseEntity<ProfileResponse> update(
-            @RequestParam Long userId, @Valid @RequestBody UpdateProfileRequest request){
+            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateProfileRequest request){
 
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(profileService.update(userId, request));
     }
 
     // file is optional here so a missing file gets the friendly INVALID_FILE message from ImageValidator
     @PutMapping(value = "/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ProfileResponse> updateImage(
-            @RequestParam Long userId, @RequestParam(required = false) MultipartFile file){
+            @AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) MultipartFile file){
 
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(profileService.updateImage(userId, file));
     }
 }
