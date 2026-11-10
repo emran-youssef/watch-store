@@ -1,4 +1,10 @@
 package com.eyatrooz.watch_store.user.dto.auth;
 
-public record LoginResult() {
+import org.springframework.http.ResponseCookie;
+
+public record LoginResult(
+        AuthSession session,
+        ResponseCookie cookie
+
+) {
 }

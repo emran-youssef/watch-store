@@ -2,10 +2,8 @@ package com.eyatrooz.watch_store.user.service.auth;
 
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.common.error.ErrorType;
-import com.eyatrooz.watch_store.user.dto.auth.ChangePasswordRequest;
-import com.eyatrooz.watch_store.user.dto.auth.LoginRequest;
-import com.eyatrooz.watch_store.user.dto.auth.RegisterRequest;
-import com.eyatrooz.watch_store.user.dto.auth.UserSummary;
+import com.eyatrooz.watch_store.common.security.TokenService;
+import com.eyatrooz.watch_store.user.dto.auth.*;
 import com.eyatrooz.watch_store.user.entity.User;
 import com.eyatrooz.watch_store.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,9 +22,10 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final TokenService tokenService;
 
     @Transactional
-    public UserSummary register(RegisterRequest request){
+    public LoginResult register(RegisterRequest request){
         String email = request.email().trim().toLowerCase(Locale.ROOT);
 
         if (userRepository.existsByEmail(email))
@@ -35,13 +34,17 @@ public class AuthService {
         var newUser = User.registerCustomer(email, hashPassword(request.password()));
         var savedUser = userRepository.save(newUser);
 
-        log.info("------ User registered: id={} ------", savedUser.getId());
+        var user = UserSummary.from(savedUser);
+        var token = tokenService.createToken(user);
 
-        return UserSummary.from(savedUser);
+        log.info("------ User registered: id={}, token created (auto login) ------", savedUser.getId());
+
+        return new LoginResult(
+                new AuthSession(user, token.expiresAt()), tokenService.createCookie(token));
     }
 
     @Transactional(readOnly = true)
-    public UserSummary login(LoginRequest request){
+    public LoginResult login(LoginRequest request){
         String email = request.email().trim().toLowerCase(Locale.ROOT);
 
         var user = userRepository.findByEmail(email)
@@ -51,9 +54,12 @@ public class AuthService {
                     return new ApiException(ErrorType.INVALID_CREDENTIALS, "Invalid email or password");
                 });
 
-        log.info("------ User logged in: id={} ------", user.getId());
+        var token = tokenService.createToken(UserSummary.from(user));
 
-        return UserSummary.from(user);
+        log.info("------ User logged in, and token created: id={} ------", user.getId());
+
+        return new LoginResult(
+                new AuthSession(UserSummary.from(user), token.expiresAt()), tokenService.createCookie(token));
     }
 
     @Transactional
