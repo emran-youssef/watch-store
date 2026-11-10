@@ -233,7 +233,7 @@ class OrderControllerTest extends OrderTestSupport {
         putInCart(userId, productId, 2);
         String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
 
-        mockMvc.perform(put("/api/admin/products/{id}", productId)
+        mockMvc.perform(put("/api/admin/products/{id}", productId).cookie(ownerCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "name": "Seamaster 300", "brand": "Omega", "price": "999.00", "gender": "MALE",
@@ -317,7 +317,7 @@ class OrderControllerTest extends OrderTestSupport {
         putInCart(userId, speedmasterId, 1);
         placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
 
-        mockMvc.perform(get("/api/orders").param("userId", userId.toString()))
+        mockMvc.perform(get("/api/orders").cookie(loginAs(userId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.content[0].itemCount").value(3))
@@ -560,14 +560,14 @@ class OrderControllerTest extends OrderTestSupport {
     }
 
     private ResultActions getOrder(Long userId, String orderId) throws Exception {
-        return mockMvc.perform(get("/api/orders/{id}", orderId).param("userId", userId.toString()));
+        return mockMvc.perform(get("/api/orders/{id}", orderId).cookie(loginAs(userId)));
     }
 
     private ResultActions listAddresses(Long userId) throws Exception {
-        return mockMvc.perform(get("/api/addresses").param("userId", userId.toString()));
+        return mockMvc.perform(get("/api/addresses").cookie(loginAs(userId)));
     }
 
     private ResultActions getProfile(Long userId) throws Exception {
-        return mockMvc.perform(get("/api/profile").param("userId", userId.toString()));
+        return mockMvc.perform(get("/api/profile").cookie(loginAs(userId)));
     }
 }

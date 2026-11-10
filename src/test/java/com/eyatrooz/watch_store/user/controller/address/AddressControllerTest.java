@@ -125,10 +125,10 @@ class AddressControllerTest extends IntegrationTest {
     }
 
     @Test
-    void list_missingUserId_returns400() throws Exception {
+    void list_withoutLogin_returns401() throws Exception {
         mockMvc.perform(get("/api/addresses"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("VALIDATION_FAILED"));
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.type").value("UNAUTHENTICATED"));
     }
 
     // ---------- get ----------
@@ -167,7 +167,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void get_nonNumericId_returns400() throws Exception {
-        mockMvc.perform(get("/api/addresses/abc").param("userId", "1"))
+        mockMvc.perform(get("/api/addresses/abc").cookie(loginAs(1L)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value("VALIDATION_FAILED"));
     }
@@ -299,7 +299,7 @@ class AddressControllerTest extends IntegrationTest {
     }
 
     private ResultActions createAddress(Long userId, String body) throws Exception {
-        return mockMvc.perform(post("/api/addresses").param("userId", userId.toString())
+        return mockMvc.perform(post("/api/addresses").cookie(loginAs(userId))
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
@@ -312,19 +312,19 @@ class AddressControllerTest extends IntegrationTest {
     }
 
     private ResultActions listAddresses(Long userId) throws Exception {
-        return mockMvc.perform(get("/api/addresses").param("userId", userId.toString()));
+        return mockMvc.perform(get("/api/addresses").cookie(loginAs(userId)));
     }
 
     private ResultActions getAddress(Long userId, Long addressId) throws Exception {
-        return mockMvc.perform(get("/api/addresses/{id}", addressId).param("userId", userId.toString()));
+        return mockMvc.perform(get("/api/addresses/{id}", addressId).cookie(loginAs(userId)));
     }
 
     private ResultActions updateAddress(Long userId, Long addressId, String body) throws Exception {
-        return mockMvc.perform(patch("/api/addresses/{id}", addressId).param("userId", userId.toString())
+        return mockMvc.perform(patch("/api/addresses/{id}", addressId).cookie(loginAs(userId))
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private ResultActions deleteAddress(Long userId, Long addressId) throws Exception {
-        return mockMvc.perform(delete("/api/addresses/{id}", addressId).param("userId", userId.toString()));
+        return mockMvc.perform(delete("/api/addresses/{id}", addressId).cookie(loginAs(userId)));
     }
 }

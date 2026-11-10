@@ -292,7 +292,7 @@ class CartControllerTest extends IntegrationTest {
 
     private ResultActions addToCart(Long userId, Long productId, int quantity) throws Exception {
         return mockMvc.perform(post("/api/cart/items")
-                .param("userId", userId.toString())
+                .cookie(loginAs(userId))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         { "productId": %d, "quantity": %d }
@@ -310,12 +310,12 @@ class CartControllerTest extends IntegrationTest {
     }
 
     private ResultActions getCart(Long userId) throws Exception {
-        return mockMvc.perform(get("/api/cart").param("userId", userId.toString()));
+        return mockMvc.perform(get("/api/cart").cookie(loginAs(userId)));
     }
 
     private ResultActions updateCartItem(Long userId, Long itemId, int quantity) throws Exception {
         return mockMvc.perform(put("/api/cart/items/{itemId}", itemId)
-                .param("userId", userId.toString())
+                .cookie(loginAs(userId))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         { "quantity": %d }
@@ -323,11 +323,11 @@ class CartControllerTest extends IntegrationTest {
     }
 
     private ResultActions removeCartItem(Long userId, Long itemId) throws Exception {
-        return mockMvc.perform(delete("/api/cart/items/{itemId}", itemId).param("userId", userId.toString()));
+        return mockMvc.perform(delete("/api/cart/items/{itemId}", itemId).cookie(loginAs(userId)));
     }
 
     private void hideProduct(Long productId) throws Exception {
-        mockMvc.perform(delete("/api/admin/products/{id}", productId))
+        mockMvc.perform(delete("/api/admin/products/{id}", productId).cookie(ownerCookie()))
                 .andExpect(status().isNoContent());
     }
 

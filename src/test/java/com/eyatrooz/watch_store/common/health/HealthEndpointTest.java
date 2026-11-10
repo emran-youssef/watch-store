@@ -19,7 +19,8 @@ class HealthEndpointTest extends IntegrationTest {
 
     @Test
     void discoveryPage_isDisabled() throws Exception {
-        mockMvc.perform(get("/api"))
+        // Logged in, so the answer is about the page and not about the login
+        mockMvc.perform(get("/api").cookie(loginAs(1L)))
                 .andExpect(status().isNotFound());
     }
 }

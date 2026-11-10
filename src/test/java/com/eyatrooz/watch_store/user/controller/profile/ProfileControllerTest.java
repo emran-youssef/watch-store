@@ -115,10 +115,10 @@ class ProfileControllerTest extends IntegrationTest {
     }
 
     @Test
-    void get_missingUserId_returns400() throws Exception {
+    void get_withoutLogin_returns401() throws Exception {
         mockMvc.perform(get("/api/profile"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("VALIDATION_FAILED"));
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.type").value("UNAUTHENTICATED"));
     }
 
     // ---------- update ----------
@@ -193,17 +193,17 @@ class ProfileControllerTest extends IntegrationTest {
     }
 
     private ResultActions createProfile(Long userId, String body) throws Exception {
-        return mockMvc.perform(post("/api/profile").param("userId", userId.toString())
+        return mockMvc.perform(post("/api/profile").cookie(loginAs(userId))
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private ResultActions getProfile(Long userId) throws Exception {
         return mockMvc.perform(get("/api/profile")
-                .param("userId", userId.toString()));
+                .cookie(loginAs(userId)));
     }
 
     private ResultActions updateProfile(Long userId, String body) throws Exception {
-        return mockMvc.perform(patch("/api/profile").param("userId", userId.toString())
+        return mockMvc.perform(patch("/api/profile").cookie(loginAs(userId))
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 }

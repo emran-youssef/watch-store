@@ -1,14 +1,20 @@
 package com.eyatrooz.watch_store.user.controller.auth;
 
 import com.eyatrooz.watch_store.support.IntegrationTest;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -24,16 +30,16 @@ class AuthControllerTest extends IntegrationTest {
     void register_createsCustomer() throws Exception {
         register(REGISTER_BODY)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.email").value("sara@example.com"))
-                .andExpect(jsonPath("$.role").value("CUSTOMER"));
+                .andExpect(jsonPath("$.user.id").isNumber())
+                .andExpect(jsonPath("$.user.email").value("sara@example.com"))
+                .andExpect(jsonPath("$.user.role").value("CUSTOMER"));
     }
 
     @Test
     void register_doesNotCreateProfile() throws Exception {
         Long userId = registerUser("sara@example.com");
 
-        mockMvc.perform(get("/api/profile").param("userId", userId.toString()))
+        mockMvc.perform(get("/api/profile").cookie(loginAs(userId)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.type").value("NOT_FOUND"));
     }
@@ -44,7 +50,7 @@ class AuthControllerTest extends IntegrationTest {
                 { "email": "  Sara@Example.COM ", "password": "Secret123!" }
                 """)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.email").value("sara@example.com"));
+                .andExpect(jsonPath("$.user.email").value("sara@example.com"));
     }
 
     @Test
@@ -53,7 +59,7 @@ class AuthControllerTest extends IntegrationTest {
                 { "email": "sara@example.com", "password": "Secret123!", "role": "OWNER" }
                 """)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.role").value("CUSTOMER"));
+                .andExpect(jsonPath("$.user.role").value("CUSTOMER"));
     }
 
     @Test
@@ -138,9 +144,9 @@ class AuthControllerTest extends IntegrationTest {
                 { "email": " SARA@example.com", "password": "Secret123!" }
                 """)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(userId))
-                .andExpect(jsonPath("$.email").value("sara@example.com"))
-                .andExpect(jsonPath("$.role").value("CUSTOMER"));
+                .andExpect(jsonPath("$.user.id").value(userId))
+                .andExpect(jsonPath("$.user.email").value("sara@example.com"))
+                .andExpect(jsonPath("$.user.role").value("CUSTOMER"));
     }
 
     @Test
@@ -171,6 +177,128 @@ class AuthControllerTest extends IntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[*].field", hasItem("email")))
                 .andExpect(jsonPath("$.fieldErrors[*].field", hasItem("password")));
+    }
+
+    // ---------- login cookie ----------
+
+    @Test
+    void register_setsTheLoginCookie_andReturnsWhenItEnds() throws Exception {
+        register(REGISTER_BODY)
+                .andExpect(status().isCreated())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("access_token=")))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("HttpOnly")))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Secure")))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("SameSite=Lax")))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Path=/")))
+                .andExpect(jsonPath("$.expiresAt").isString());
+    }
+
+    @Test
+    void register_bodyNeverHoldsTheToken() throws Exception {
+        register(REGISTER_BODY)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.cookie").doesNotExist())
+                .andExpect(jsonPath("$.token").doesNotExist());
+    }
+
+    @Test
+    void login_cookieWorksOnTheNextRequest() throws Exception {
+        Long userId = registerUser("sara@example.com");
+
+        String setCookie = login(REGISTER_BODY)
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getHeader(HttpHeaders.SET_COOKIE);
+
+        mockMvc.perform(get("/api/auth/me").cookie(cookieFrom(setCookie)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.id").value(userId));
+    }
+
+    @Test
+    void login_wrongPassword_setsNoCookie() throws Exception {
+        registerUser("sara@example.com");
+
+        login("""
+                { "email": "sara@example.com", "password": "Wrong123!" }
+                """)
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+    }
+
+    @Test
+    void passwords_areStoredAsBcryptHashes() throws Exception {
+        Long userId = registerUser("sara@example.com");
+
+        String stored = jdbcTemplate.queryForObject("SELECT password FROM users WHERE id = ?", String.class, userId);
+
+        assertThat(stored).startsWith("$2").isNotEqualTo("Secret123!");
+    }
+
+    // ---------- me ----------
+
+    @Test
+    void me_returnsTheUserFromTheToken() throws Exception {
+        Long userId = registerUser("sara@example.com");
+
+        mockMvc.perform(get("/api/auth/me").cookie(loginAs(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.id").value(userId))
+                .andExpect(jsonPath("$.user.email").value("user" + userId + "@example.com"))
+                .andExpect(jsonPath("$.user.role").value("CUSTOMER"))
+                .andExpect(jsonPath("$.expiresAt").isString());
+    }
+
+    @Test
+    void me_withoutLogin_returns401() throws Exception {
+        mockMvc.perform(get("/api/auth/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.type").value("UNAUTHENTICATED"))
+                .andExpect(jsonPath("$.message").value("Please log in to continue"));
+    }
+
+    // ---------- logout ----------
+
+    @Test
+    void logout_deletesTheCookie() throws Exception {
+        mockMvc.perform(post("/api/auth/logout"))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("access_token=;")))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
+    }
+
+    // ---------- change password ----------
+
+    @Test
+    void changePassword_usesTheLoggedInUser() throws Exception {
+        Long userId = registerUser("sara@example.com");
+
+        mockMvc.perform(put("/api/auth/password").cookie(loginAs(userId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "currentPassword": "Secret123!", "newPassword": "NewSecret456!" }
+                                """))
+                .andExpect(status().isNoContent());
+
+        login("""
+                { "email": "sara@example.com", "password": "NewSecret456!" }
+                """)
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void changePassword_withoutLogin_returns401() throws Exception {
+        mockMvc.perform(put("/api/auth/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "currentPassword": "Secret123!", "newPassword": "NewSecret456!" }
+                                """))
+                .andExpect(status().isUnauthorized());
+    }
+
+    // Turns a Set-Cookie header into the cookie the browser would send back
+    private static Cookie cookieFrom(String setCookie){
+        String value = setCookie.substring(setCookie.indexOf('=') + 1, setCookie.indexOf(';'));
+        return new Cookie("access_token", value);
     }
 
     private ResultActions register(String body) throws Exception {

@@ -1,6 +1,10 @@
 package com.eyatrooz.watch_store.support;
 
+import com.eyatrooz.watch_store.common.security.TokenService;
+import com.eyatrooz.watch_store.user.dto.auth.UserSummary;
+import com.eyatrooz.watch_store.user.enums.Role;
 import com.jayway.jsonpath.JsonPath;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestInfo;
 import org.slf4j.Logger;
@@ -26,6 +30,9 @@ public abstract class IntegrationTest {
 
     private static final Logger log = LoggerFactory.getLogger(IntegrationTest.class);
 
+    // Owners aren't in the test database; admin endpoints only need the OWNER role in the token
+    protected static final Long OWNER_ID = 1_000_000L;
+
     private static final List<String> TABLES = List.of("order_items", "orders", "cart_items", "carts", "addresses", "profiles", "users", "product_images", "inventory", "products");
 
     @Autowired
@@ -33,6 +40,9 @@ public abstract class IntegrationTest {
 
     @Autowired
     protected JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    protected TokenService tokenService;
 
     // Labels each test's block in the logs
     @BeforeEach
@@ -64,7 +74,22 @@ public abstract class IntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
 
-        return idFrom(response);
+        // Register answers { user, expiresAt }
+        return ((Number) JsonPath.read(response, "$.user.id")).longValue();
+    }
+
+    // The login cookie for a customer, made the same way login makes it
+    protected Cookie loginAs(Long userId){
+        return loginCookie(new UserSummary(userId, "user" + userId + "@example.com", Role.CUSTOMER));
+    }
+
+    // The login cookie for the store owner
+    protected Cookie ownerCookie(){
+        return loginCookie(new UserSummary(OWNER_ID, "owner@example.com", Role.OWNER));
+    }
+
+    protected Cookie loginCookie(UserSummary user){
+        return new Cookie(TokenService.COOKIE_NAME, tokenService.createToken(user).value());
     }
 
     // Creates a men's product through the admin API and returns its id
@@ -75,6 +100,7 @@ public abstract class IntegrationTest {
     // Creates a product of the given gender ("MALE" or "FEMALE") through the admin API and returns its id
     protected Long createProduct(String name, String brand, String gender, int quantity) throws Exception {
         String response = mockMvc.perform(post("/api/admin/products")
+                        .cookie(ownerCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(productJson(name, brand, gender, quantity)))
                 .andExpect(status().isCreated())

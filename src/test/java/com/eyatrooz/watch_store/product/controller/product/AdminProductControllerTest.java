@@ -64,7 +64,7 @@ class AdminProductControllerTest extends IntegrationTest {
     void delete_returns204_andHidesTheProduct() throws Exception {
         Long productId = createProduct("---Seamaster 300---", "Omega", 5);
 
-        mockMvc.perform(delete("/api/admin/products/{id}", productId))
+        mockMvc.perform(delete("/api/admin/products/{id}", productId).cookie(ownerCookie()))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 
@@ -108,7 +108,7 @@ class AdminProductControllerTest extends IntegrationTest {
         hideProduct(outOfStockId);
 
         // Hidden products are listed whether they are in stock or not
-        mockMvc.perform(get("/api/admin/products/hidden"))
+        mockMvc.perform(get("/api/admin/products/hidden").cookie(ownerCookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(2)))
                 .andExpect(jsonPath("$.content[0].name").value("Speedmaster"))
@@ -123,7 +123,7 @@ class AdminProductControllerTest extends IntegrationTest {
         Long productId = createProduct("Seamaster", "Omega", 5);
         hideProduct(productId);
 
-        mockMvc.perform(post("/api/admin/products/{id}/restore", productId))
+        mockMvc.perform(post("/api/admin/products/{id}/restore", productId).cookie(ownerCookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(productId))
                 .andExpect(jsonPath("$.name").value("Seamaster"))
@@ -132,7 +132,7 @@ class AdminProductControllerTest extends IntegrationTest {
         mockMvc.perform(get("/api/products/{id}", productId))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(get("/api/admin/products/hidden"))
+        mockMvc.perform(get("/api/admin/products/hidden").cookie(ownerCookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(0)));
     }
@@ -141,7 +141,7 @@ class AdminProductControllerTest extends IntegrationTest {
     void restore_whenProductIsNotHidden_returns404() throws Exception {
         Long productId = createProduct("Seamaster", "Omega", 5);
 
-        mockMvc.perform(post("/api/admin/products/{id}/restore", productId))
+        mockMvc.perform(post("/api/admin/products/{id}/restore", productId).cookie(ownerCookie()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.type").value("NOT_FOUND"));
     }
@@ -156,7 +156,7 @@ class AdminProductControllerTest extends IntegrationTest {
         hideProduct(hiddenId);
 
         // The in-stock Seamaster and the hidden Speedmaster are left out
-        mockMvc.perform(get("/api/admin/products/out-of-stock"))
+        mockMvc.perform(get("/api/admin/products/out-of-stock").cookie(ownerCookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.content[0].name").value("Submariner"))
@@ -164,17 +164,17 @@ class AdminProductControllerTest extends IntegrationTest {
     }
 
     private void hideProduct(Long productId) throws Exception {
-        mockMvc.perform(delete("/api/admin/products/{id}", productId))
+        mockMvc.perform(delete("/api/admin/products/{id}", productId).cookie(ownerCookie()))
                 .andExpect(status().isNoContent());
     }
 
     private ResultActions createProductRequest(String body) throws Exception {
-        return mockMvc.perform(post("/api/admin/products")
+        return mockMvc.perform(post("/api/admin/products").cookie(ownerCookie())
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private ResultActions updateProduct(Long productId, String body) throws Exception {
-        return mockMvc.perform(put("/api/admin/products/{id}", productId)
+        return mockMvc.perform(put("/api/admin/products/{id}", productId).cookie(ownerCookie())
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 

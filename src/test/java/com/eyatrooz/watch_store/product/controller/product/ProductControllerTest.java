@@ -333,7 +333,7 @@ class ProductControllerTest extends IntegrationTest {
     }
 
     private void createProductWithMovement(String name, String movement, int quantity) throws Exception {
-        mockMvc.perform(post("/api/admin/products")
+        mockMvc.perform(post("/api/admin/products").cookie(ownerCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "name": "%s", "brand": "Omega", "price": "249.00", "gender": "MALE", "movement": "%s",
@@ -343,7 +343,7 @@ class ProductControllerTest extends IntegrationTest {
     }
 
     private void createProductWithPrice(String name, String price, int quantity) throws Exception {
-        mockMvc.perform(post("/api/admin/products")
+        mockMvc.perform(post("/api/admin/products").cookie(ownerCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "name": "%s", "brand": "Omega", "price": "%s", "gender": "MALE", "movement": "QUARTZ",

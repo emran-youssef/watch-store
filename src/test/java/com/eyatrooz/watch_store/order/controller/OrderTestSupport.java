@@ -25,7 +25,7 @@ abstract class OrderTestSupport extends IntegrationTest {
             """.formatted(ADDRESS, PHONE);
 
     protected void createProfile(Long userId) throws Exception {
-        mockMvc.perform(post("/api/profile").param("userId", userId.toString())
+        mockMvc.perform(post("/api/profile").cookie(loginAs(userId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "firstName": "Sara", "lastName": "Haddad", "phone": "%s" }
@@ -42,7 +42,7 @@ abstract class OrderTestSupport extends IntegrationTest {
 
     // Saves an address for the customer and returns its id
     protected Long createAddress(Long userId) throws Exception {
-        String response = mockMvc.perform(post("/api/addresses").param("userId", userId.toString())
+        String response = mockMvc.perform(post("/api/addresses").cookie(loginAs(userId))
                         .contentType(MediaType.APPLICATION_JSON).content(ADDRESS))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
@@ -51,7 +51,7 @@ abstract class OrderTestSupport extends IntegrationTest {
     }
 
     protected void putInCart(Long userId, Long productId, int quantity) throws Exception {
-        mockMvc.perform(post("/api/cart/items").param("userId", userId.toString())
+        mockMvc.perform(post("/api/cart/items").cookie(loginAs(userId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "productId": %d, "quantity": %d }
@@ -60,12 +60,12 @@ abstract class OrderTestSupport extends IntegrationTest {
     }
 
     protected ResultActions getCart(Long userId) throws Exception {
-        return mockMvc.perform(get("/api/cart").param("userId", userId.toString()));
+        return mockMvc.perform(get("/api/cart").cookie(loginAs(userId)));
     }
 
     // The owner sets a product's stock to an exact number
     protected void setStock(Long productId, int quantity) throws Exception {
-        mockMvc.perform(put("/api/admin/products/{id}/inventory", productId)
+        mockMvc.perform(put("/api/admin/products/{id}/inventory", productId).cookie(ownerCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "quantity": %d }
@@ -74,7 +74,7 @@ abstract class OrderTestSupport extends IntegrationTest {
     }
 
     protected ResultActions placeOrder(Long userId, String body) throws Exception {
-        return mockMvc.perform(post("/api/orders").param("userId", userId.toString())
+        return mockMvc.perform(post("/api/orders").cookie(loginAs(userId))
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
@@ -93,11 +93,11 @@ abstract class OrderTestSupport extends IntegrationTest {
     }
 
     protected ResultActions cancelOrder(Long userId, String orderId) throws Exception {
-        return mockMvc.perform(post("/api/orders/{id}/cancel", orderId).param("userId", userId.toString()));
+        return mockMvc.perform(post("/api/orders/{id}/cancel", orderId).cookie(loginAs(userId)));
     }
 
     protected ResultActions confirmOrder(Long userId, String orderId) throws Exception {
-        return mockMvc.perform(post("/api/orders/{id}/confirm", orderId).param("userId", userId.toString()));
+        return mockMvc.perform(post("/api/orders/{id}/confirm", orderId).cookie(loginAs(userId)));
     }
 
     // Moves every order's creation time back, so its cancel window is over without waiting

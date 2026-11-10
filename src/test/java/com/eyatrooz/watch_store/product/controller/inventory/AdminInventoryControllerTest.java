@@ -31,7 +31,7 @@ class AdminInventoryControllerTest extends IntegrationTest {
     }
 
     private ResultActions setQuantity(Long productId, String body) throws Exception {
-        return mockMvc.perform(put("/api/admin/products/{id}/inventory", productId)
+        return mockMvc.perform(put("/api/admin/products/{id}/inventory", productId).cookie(ownerCookie())
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 }
