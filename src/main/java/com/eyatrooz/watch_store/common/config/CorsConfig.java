@@ -19,6 +19,8 @@ public class CorsConfig implements WebMvcConfigurer {
                 .allowedOrigins(allowedOrigins.toArray(String[]::new))
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
+                // Lets the browser send and save the login cookie; safe because origins are a fixed list
+                .allowCredentials(true)
                 .maxAge(3600);
     }
 }
