@@ -5,6 +5,7 @@ import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -293,6 +294,99 @@ class AuthControllerTest extends IntegrationTest {
                                 { "currentPassword": "Secret123!", "newPassword": "NewSecret456!" }
                                 """))
                 .andExpect(status().isUnauthorized());
+    }
+
+    // ---------- refresh token ----------
+
+    @Test
+    void login_setsRefreshCookie_andSavesOnlyItsHash() throws Exception {
+        registerUser("sara@example.com");
+
+        MvcResult result = login(REGISTER_BODY).andExpect(status().isOk()).andReturn();
+
+        assertThat(setCookieHeader(result, "refresh_token"))
+                .contains("HttpOnly", "Secure", "SameSite=Lax", "Path=/api/auth");
+
+        String token = cookieNamed(result, "refresh_token").getValue();
+        Integer rows = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM refresh_tokens WHERE token_hash = ?", Integer.class, tokenService.hash(token));
+
+        assertThat(rows).isEqualTo(1);
+    }
+
+    @Test
+    void refresh_givesANewAccessCookieThatWorks() throws Exception {
+        Long userId = registerUser("sara@example.com");
+        Cookie refreshCookie = cookieNamed(login(REGISTER_BODY).andReturn(), "refresh_token");
+
+        MvcResult result = mockMvc.perform(post("/api/auth/refresh").cookie(refreshCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.id").value(userId))
+                .andExpect(jsonPath("$.expiresAt").isString())
+                .andReturn();
+
+        mockMvc.perform(get("/api/auth/me").cookie(cookieNamed(result, "access_token")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.id").value(userId));
+    }
+
+    @Test
+    void refresh_afterLogout_returns401() throws Exception {
+        registerUser("sara@example.com");
+        Cookie refreshCookie = cookieNamed(login(REGISTER_BODY).andReturn(), "refresh_token");
+
+        mockMvc.perform(post("/api/auth/logout").cookie(refreshCookie))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/auth/refresh").cookie(refreshCookie))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.type").value("UNAUTHENTICATED"));
+    }
+
+    @Test
+    void changePassword_logsOutOtherDevices_andKeepsThisOne() throws Exception {
+        Long userId = registerUser("sara@example.com");
+        Cookie otherDevice = cookieNamed(login(REGISTER_BODY).andReturn(), "refresh_token");
+
+        MvcResult result = mockMvc.perform(put("/api/auth/password").cookie(loginAs(userId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "currentPassword": "Secret123!", "newPassword": "NewSecret456!" }
+                                """))
+                .andExpect(status().isNoContent())
+                .andReturn();
+        Cookie thisDevice = cookieNamed(result, "refresh_token");
+
+        mockMvc.perform(post("/api/auth/refresh").cookie(otherDevice))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/auth/refresh").cookie(thisDevice))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void refreshToken_cantBeUsedAsAccessToken() throws Exception {
+        registerUser("sara@example.com");
+        String refreshToken = cookieNamed(login(REGISTER_BODY).andReturn(), "refresh_token").getValue();
+
+        mockMvc.perform(get("/api/auth/me").cookie(new Cookie("access_token", refreshToken)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.type").value("UNAUTHENTICATED"));
+    }
+
+    // The Set-Cookie header for the cookie with this name
+    private static String setCookieHeader(MvcResult result, String name){
+        return result.getResponse().getHeaders(HttpHeaders.SET_COOKIE).stream()
+                .filter(header -> header.startsWith(name + "="))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    // The cookie with this name, as the browser would send it back
+    private static Cookie cookieNamed(MvcResult result, String name){
+        String setCookie = setCookieHeader(result, name);
+        String value = setCookie.substring(setCookie.indexOf('=') + 1, setCookie.indexOf(';'));
+        return new Cookie(name, value);
     }
 
     // Turns a Set-Cookie header into the cookie the browser would send back

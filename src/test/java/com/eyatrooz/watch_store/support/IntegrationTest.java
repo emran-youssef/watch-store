@@ -33,7 +33,7 @@ public abstract class IntegrationTest {
     // Owners aren't in the test database; admin endpoints only need the OWNER role in the token
     protected static final Long OWNER_ID = 1_000_000L;
 
-    private static final List<String> TABLES = List.of("order_items", "orders", "cart_items", "carts", "addresses", "profiles", "users", "product_images", "inventory", "products");
+    private static final List<String> TABLES = List.of("refresh_tokens", "order_items", "orders", "cart_items", "carts", "addresses", "profiles", "users", "product_images", "inventory", "products");
 
     @Autowired
     protected MockMvc mockMvc;
@@ -89,7 +89,7 @@ public abstract class IntegrationTest {
     }
 
     protected Cookie loginCookie(UserSummary user){
-        return new Cookie(TokenService.COOKIE_NAME, tokenService.createToken(user).value());
+        return new Cookie(TokenService.COOKIE_NAME, tokenService.createAccessToken(user).value());
     }
 
     // Creates a men's product through the admin API and returns its id
