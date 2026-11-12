@@ -82,6 +82,22 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> search(String text, int page, int size){
+        SearchWords words = splitSearchText(text);
+
+        var inventories = inventoryRepository.search(
+                words.text(), words.gender(), PageRequests.of(page, size, ProductSort.NEWEST_FIRST));
+
+        log.info("------ Products searched: searchText={}, gender={}, page={}, size={}, count={} ------",
+                words.text(), words.gender(), page, size, inventories.getNumberOfElements());
+
+        return productSummaryAssembler.toSummaries(inventories);
+    }
+
+    // Splits search text into a gender (from gender words) and the other words
+    private SearchWords splitSearchText(String text){
+        if (text == null || text.isBlank())
+            return new SearchWords(null, null);
+
         Set<Gender> genders = EnumSet.noneOf(Gender.class);
         List<String> otherWords = new ArrayList<>();
 
@@ -99,14 +115,11 @@ public class ProductService {
         Gender gender = genders.size() == 1 ? genders.iterator().next() : null;
         String searchText = otherWords.isEmpty() ? null : String.join(" ", otherWords);
 
-        var inventories = inventoryRepository.search(
-                searchText, gender, PageRequests.of(page, size, ProductSort.NEWEST_FIRST));
-
-        log.info("------ Products searched: searchText={}, gender={}, page={}, size={}, count={} ------",
-                searchText, gender, page, size, inventories.getNumberOfElements());
-
-        return productSummaryAssembler.toSummaries(inventories);
+        return new SearchWords(searchText, gender);
     }
+
+    // The search text without gender words, and the gender those words gave
+    private record SearchWords(String text, Gender gender) {}
 
     @Transactional(readOnly = true)
     public List<String> listBrands(){
