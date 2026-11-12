@@ -26,13 +26,16 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
     @EntityGraph(attributePaths = "product")
     Optional<Inventory> findAvailableInventory(@Param("id") Long productId);
 
-    // The customer's product list: in-stock products, optionally filtered by brand, gender, movement and/or price range
+    // The customer's product list: in-stock products, optionally filtered by text in name or brand, brand, gender, movement and/or price range
     // (null = no filter; min price is included, max price is not), sorted by price ('PRICE_DESC' or 'PRICE_ASC') or newest first by default.
     // Each with its product joined in
     @Query(value = """
             SELECT i FROM Inventory i JOIN FETCH i.product p
             WHERE i.quantity > 0
             AND p.isHidden = FALSE
+            AND (:text IS NULL
+                 OR LOWER(p.name) LIKE LOWER(CONCAT('%', :text, '%'))
+                 OR LOWER(p.brand) LIKE LOWER(CONCAT('%', :text, '%')))
             AND (:brand IS NULL OR LOWER(p.brand) = LOWER(:brand))
             AND (:gender IS NULL OR p.gender = :gender)
             AND (:movement IS NULL OR p.movement = :movement)
@@ -44,6 +47,7 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
                 p.id DESC
             """)
     Page<Inventory> listAvailableProducts(
+            @Param("text") String text,
             @Param("brand") String brand, @Param("gender") Gender gender, @Param("movement") Movement movement,
             @Param("minPrice") BigDecimal minPrice, @Param("maxPrice") BigDecimal maxPrice,
             @Param("sort") String sort, Pageable pageable);

@@ -32,6 +32,7 @@ public class ProductController {
 
     @GetMapping
     public ResponseEntity<PageResponse<ProductSummary>> listProducts(
+            @RequestParam(required = false) String searchText,
             @RequestParam(required = false) String brand,
             @RequestParam(required = false) Gender gender,
             @RequestParam(required = false) Movement movement,
@@ -42,7 +43,7 @@ public class ProductController {
             @RequestParam(defaultValue = "21") int size)
     {
         return ResponseEntity.ok(productService.listAvailableProducts(
-                brand, gender, movement, minPrice, maxPrice, sort, page, size));
+                searchText, brand, gender, movement, minPrice, maxPrice, sort, page, size));
     }
 
     @GetMapping("/featured")
