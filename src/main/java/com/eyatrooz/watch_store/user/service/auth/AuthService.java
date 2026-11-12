@@ -4,21 +4,26 @@ import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.security.TokenService;
 import com.eyatrooz.watch_store.user.dto.auth.*;
+import com.eyatrooz.watch_store.user.entity.RefreshToken;
 import com.eyatrooz.watch_store.user.entity.User;
+import com.eyatrooz.watch_store.user.repository.RefreshTokenRepository;
 import com.eyatrooz.watch_store.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.Locale;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthService {
+    private final RefreshTokenRepository refreshTokenRepository;
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
@@ -35,15 +40,21 @@ public class AuthService {
         var savedUser = userRepository.save(newUser);
 
         var user = UserSummary.from(savedUser);
-        var token = tokenService.createToken(user);
+        var accessToken = tokenService.createAccessToken(user);
 
-        log.info("------ User registered: id={}, token created (auto login) ------", savedUser.getId());
+        var refreshToken = tokenService.createRefreshToken(user);
+        saveRefreshToken(savedUser, refreshToken);
+
+        log.info("------ User registered: id={}, accessToken & refresh created (auto login) ------", savedUser.getId());
 
         return new LoginResult(
-                new AuthSession(user, token.expiresAt()), tokenService.createCookie(token));
+                new AuthSession(user, accessToken.expiresAt()),
+                tokenService.createCookie(accessToken),
+                tokenService.createRefreshCookie(refreshToken)
+        );
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public LoginResult login(LoginRequest request){
         String email = request.email().trim().toLowerCase(Locale.ROOT);
 
@@ -54,16 +65,52 @@ public class AuthService {
                     return new ApiException(ErrorType.INVALID_CREDENTIALS, "Invalid email or password");
                 });
 
-        var token = tokenService.createToken(UserSummary.from(user));
+        var accessToken = tokenService.createAccessToken(UserSummary.from(user));
 
-        log.info("------ User logged in, and token created: id={} ------", user.getId());
+        var refreshToken = tokenService.createRefreshToken(UserSummary.from(user));
+        saveRefreshToken(user, refreshToken);
+
+        log.info("------ User logged in, access & refresh token created: id={} ------", user.getId());
 
         return new LoginResult(
-                new AuthSession(UserSummary.from(user), token.expiresAt()), tokenService.createCookie(token));
+                new AuthSession(UserSummary.from(user), accessToken.expiresAt()),
+                tokenService.createCookie(accessToken),
+                tokenService.createRefreshCookie(refreshToken));
+    }
+
+    @Transactional(readOnly = true)
+    // Gives a new access token if the refresh token is saved and not expired
+    public RefreshResult refresh(String refreshToken){
+        if (refreshToken == null || refreshToken.isBlank())
+            throw new ApiException(ErrorType.UNAUTHENTICATED, "Please log in to continue");
+
+        var savedToken = refreshTokenRepository.findByTokenHash(tokenService.hash(refreshToken))
+                .filter(t -> t.getExpiresAt().isAfter(Instant.now()))
+                .orElseThrow(() -> new ApiException(ErrorType.UNAUTHENTICATED, "Please log in to continue"));
+
+        var user = UserSummary.from(savedToken.getUser());
+        var accessToken = tokenService.createAccessToken(user);
+
+        log.info("------ Access token refreshed: id={} ------", user.id());
+
+        return new RefreshResult(
+                new AuthSession(user, accessToken.expiresAt()),
+                tokenService.createCookie(accessToken));
     }
 
     @Transactional
-    public void changePassword(Long userId, ChangePasswordRequest request){
+    public void logout(String refreshToken){
+        if (refreshToken == null || refreshToken.isBlank())
+            return;
+
+        refreshTokenRepository.deleteByTokenHash(tokenService.hash(refreshToken));
+
+        log.info("------ User logged out, refresh token deleted ------");
+    }
+
+    @Transactional
+    // Logs out every device, then gives this device a new refresh cookie
+    public ResponseCookie changePassword(Long userId, ChangePasswordRequest request){
         var user = userRepository.findById(userId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find your account!"));
 
@@ -77,7 +124,21 @@ public class AuthService {
 
         user.setPassword(hashPassword(request.newPassword()));
 
-        log.info("------ Password changed: userId={} ------", userId);
+        // Kicks out anyone else logged in with the old password, through their refresh token
+        refreshTokenRepository.deleteByUser_Id(userId);
+
+        var refreshToken = tokenService.createRefreshToken(UserSummary.from(user));
+        saveRefreshToken(user, refreshToken);
+
+        log.info("------ Password changed, all refresh tokens deleted: userId={} ------", userId);
+
+        return tokenService.createRefreshCookie(refreshToken);
+    }
+
+    // Saves the hash of the refresh token, never the token itself
+    private void saveRefreshToken(User user, TokenService.Token refreshToken){
+        refreshTokenRepository.save(
+                RefreshToken.create(user, tokenService.hash(refreshToken.value()), refreshToken.expiresAt()));
     }
 
     // Turns a plain password into a BCrypt hash

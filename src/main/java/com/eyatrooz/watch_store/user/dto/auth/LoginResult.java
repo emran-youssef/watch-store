@@ -4,7 +4,8 @@ import org.springframework.http.ResponseCookie;
 
 public record LoginResult(
         AuthSession session,
-        ResponseCookie cookie
+        ResponseCookie accessCookie,
+        ResponseCookie refreshCookie
 
 ) {
 }

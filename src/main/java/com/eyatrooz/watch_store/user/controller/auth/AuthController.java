@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -30,7 +31,8 @@ public class AuthController {
         var result = authService.register(request);
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .header(HttpHeaders.SET_COOKIE, result.cookie().toString())
+                .header(HttpHeaders.SET_COOKIE, result.accessCookie().toString())
+                .header(HttpHeaders.SET_COOKIE, result.refreshCookie().toString())
                 .body(result.session());
     }
 
@@ -39,16 +41,32 @@ public class AuthController {
         var result = authService.login(request);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, result.cookie().toString())
+                .header(HttpHeaders.SET_COOKIE, result.accessCookie().toString())
+                .header(HttpHeaders.SET_COOKIE, result.refreshCookie().toString())
                 .body(result.session());
     }
 
     @PostMapping("/logout")
-    // Makes the browser delete the token cookie; public so it works with an expired token too
-    public ResponseEntity<Void> logout(){
+    // Turns off this device's refresh token and deletes both cookies
+    public ResponseEntity<Void> logout(
+            @CookieValue(name = TokenService.REFRESH_COOKIE_NAME, required = false) String refreshToken){
+        authService.logout(refreshToken);
+
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, tokenService.clearCookie().toString())
+                .header(HttpHeaders.SET_COOKIE, tokenService.clearRefreshCookie().toString())
                 .build();
+    }
+
+    @PostMapping("/refresh")
+    // Gives a new access cookie from the refresh cookie
+    public ResponseEntity<AuthSession> refresh(
+            @CookieValue(name = TokenService.REFRESH_COOKIE_NAME, required = false) String refreshToken){
+        var result = authService.refresh(refreshToken);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, result.accessCookie().toString())
+                .body(result.session());
     }
 
     @GetMapping("/me")
@@ -61,8 +79,11 @@ public class AuthController {
     public ResponseEntity<Void> changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChangePasswordRequest request){
         // The token's subject is the logged-in user's id (set in TokenService.createToken)
         Long userId = Long.valueOf(jwt.getSubject());
-        authService.changePassword(userId, request);
-        return ResponseEntity.noContent().build();
+        var refreshCookie = authService.changePassword(userId, request);
+
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
+                .build();
     }
 
 }
