@@ -39,7 +39,7 @@ public class ProductController {
             @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(required = false) ProductSort sort,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size)
+            @RequestParam(defaultValue = "21") int size)
     {
         return ResponseEntity.ok(productService.listAvailableProducts(
                 brand, gender, movement, minPrice, maxPrice, sort, page, size));
@@ -59,7 +59,7 @@ public class ProductController {
     public ResponseEntity<PageResponse<ProductSummary>> search(
             @RequestParam String searchText,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size)
+            @RequestParam(defaultValue = "21") int size)
     {
         return ResponseEntity.ok(productService.search(searchText, page, size));
     }
