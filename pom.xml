@@ -85,6 +85,17 @@
 			<artifactId>s3</artifactId>
 			<version>2.46.7</version>
 		</dependency>
+		<!-- Rate limiting: token buckets -->
+		<dependency>
+			<groupId>com.bucket4j</groupId>
+			<artifactId>bucket4j_jdk17-core</artifactId>
+			<version>8.22.0</version>
+		</dependency>
+		<!-- Rate limiting: keeps the counters, deletes unused ones -->
+		<dependency>
+			<groupId>com.github.ben-manes.caffeine</groupId>
+			<artifactId>caffeine</artifactId>
+		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

@@ -23,6 +23,7 @@ public enum ErrorType {
 	OUT_OF_STOCK(HttpStatus.CONFLICT),
 	CANCEL_WINDOW_CLOSED(HttpStatus.CONFLICT),
 	INVALID_STATUS_TRANSITION(HttpStatus.CONFLICT),
+	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final HttpStatus status;

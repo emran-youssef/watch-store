@@ -2,11 +2,13 @@ package com.eyatrooz.watch_store.common.error.handler;
 
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.common.error.exception.TooManyRequestsException;
 import com.eyatrooz.watch_store.common.error.response.ErrorResponse;
 import lombok.extern.slf4j.Slf4j;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -61,6 +63,20 @@ public class GlobalHandler {
                 .build(ex.getErrorType(), ex.getMessage(), List.of(), request.getRequestURI());
 
         return ResponseEntity.status(ex.getErrorType().getStatus()).body(response);
+    }
+
+    // Rate limit reached: 429 with Retry-After in seconds
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ErrorResponse> handleTooManyRequests(
+            TooManyRequestsException ex,
+            HttpServletRequest request)
+    {
+        var response = ErrorResponse
+                .build(ex.getErrorType(), ex.getMessage(), List.of(), request.getRequestURI());
+
+        return ResponseEntity.status(ex.getErrorType().getStatus())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getWaitSeconds()))
+                .body(response);
     }
 
     // Uploaded file bigger than spring.servlet.multipart.max-file-size (5 MB)
