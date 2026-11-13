@@ -1,9 +1,13 @@
 package com.eyatrooz.watch_store.order.controller;
 
+import com.eyatrooz.watch_store.common.ratelimit.ClientIp;
+import com.eyatrooz.watch_store.common.ratelimit.RateLimitProperties;
+import com.eyatrooz.watch_store.common.ratelimit.RateLimiter;
 import com.eyatrooz.watch_store.order.dto.request.GuestPlaceOrderRequest;
 import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.PlacedOrder;
 import com.eyatrooz.watch_store.order.service.GuestOrderService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,10 +22,14 @@ import java.util.UUID;
 @RequestMapping("/api/guest/orders")
 public class GuestOrderController {
 
+    private final RateLimiter rateLimiter;
+    private final RateLimitProperties limits;
     private final GuestOrderService guestOrderService;
 
     @PostMapping
-    public ResponseEntity<PlacedOrder> placeOrder(@Valid @RequestBody GuestPlaceOrderRequest request){
+    public ResponseEntity<PlacedOrder> placeOrder(
+            @Valid @RequestBody GuestPlaceOrderRequest request, HttpServletRequest http){
+        rateLimiter.check("guest-order:" + ClientIp.from(http), limits.guestOrder());
         return ResponseEntity.status(HttpStatus.CREATED).body(guestOrderService.placeOrder(request));
     }
 

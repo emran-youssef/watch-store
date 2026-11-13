@@ -1,6 +1,8 @@
 package com.eyatrooz.watch_store.order.controller;
 
 import com.eyatrooz.watch_store.common.dto.PageResponse;
+import com.eyatrooz.watch_store.common.ratelimit.RateLimitProperties;
+import com.eyatrooz.watch_store.common.ratelimit.RateLimiter;
 import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.OrderSummary;
 import com.eyatrooz.watch_store.order.dto.response.PlacedOrder;
@@ -22,12 +24,15 @@ import java.util.UUID;
 public class CustomerOrderController {
 
     private final CustomerOrderService orderService;
+    private final RateLimiter rateLimiter;
+    private final RateLimitProperties limits;
 
     @PostMapping
     public ResponseEntity<PlacedOrder> placeOrder(
             @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PlaceOrderRequest request){
         // The token's subject is the logged-in user's id (set in TokenService.createToken)
         Long userId = Long.valueOf(jwt.getSubject());
+        rateLimiter.check("customer-order:" + userId, limits.customerOrder());
         return ResponseEntity.status(HttpStatus.CREATED).body(orderService.placeOrder(userId, request));
     }
 

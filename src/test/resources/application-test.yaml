@@ -29,3 +29,16 @@ app:
     access-key: ${MINIO_ROOT_USER}
     secret-key: ${MINIO_ROOT_PASSWORD}
     public-url: http://localhost:${MINIO_API_PORT:9000}/${MINIO_BUCKET:watch-store-images}
+
+  # High limits so normal tests never get 429; rate limit tests set their own
+  rate-limit:
+    guest-order:
+      requests: 1000
+    customer-order:
+      requests: 1000
+    register:
+      requests: 1000
+    login:
+      requests: 1000
+    change-password:
+      requests: 1000
