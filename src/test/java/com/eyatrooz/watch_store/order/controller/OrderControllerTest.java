@@ -10,6 +10,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -20,6 +21,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -64,6 +66,41 @@ class OrderControllerTest extends OrderTestSupport {
                 .andExpect(jsonPath("$.items", hasSize(1)))
                 .andExpect(jsonPath("$.items[0].product.id").value(productId))
                 .andExpect(jsonPath("$.items[0].quantity").value(2));
+    }
+
+    @Test
+    void placeOrder_sameKeyTwice_returnsTheSameOrder_andPlacesOnlyOne() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 2);
+        UUID key = UUID.randomUUID();
+
+        String firstId = JsonPath.read(placeOrder(userId, key, ORDER_WITH_NEW_ADDRESS)
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.id");
+
+        // A retry with the same key gets the first order back
+        placeOrder(userId, key, ORDER_WITH_NEW_ADDRESS)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(firstId));
+
+        assertThat(stockOf(productId)).isEqualTo(3);
+        mockMvc.perform(get("/api/orders").cookie(loginAs(userId)))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void placeOrder_withoutKey_returns400_andPlacesNothing() throws Exception {
+        Long userId = registerCustomer("sara@example.com");
+        Long productId = createProduct("Seamaster", "Omega", 5);
+        putInCart(userId, productId, 2);
+
+        mockMvc.perform(post("/api/orders").cookie(loginAs(userId))
+                        .contentType(MediaType.APPLICATION_JSON).content(ORDER_WITH_NEW_ADDRESS))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("VALIDATION_FAILED"));
+
+        assertThat(stockOf(productId)).isEqualTo(5);
     }
 
     @Test

@@ -5,6 +5,8 @@ import com.jayway.jsonpath.JsonPath;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.util.UUID;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -74,7 +76,13 @@ abstract class OrderTestSupport extends IntegrationTest {
     }
 
     protected ResultActions placeOrder(Long userId, String body) throws Exception {
+        return placeOrder(userId, UUID.randomUUID(), body);
+    }
+
+    // Places an order with a key chosen by the test
+    protected ResultActions placeOrder(Long userId, UUID idempotencyKey, String body) throws Exception {
         return mockMvc.perform(post("/api/orders").cookie(loginAs(userId))
+                .header("Idempotency-Key", idempotencyKey)
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
@@ -89,6 +97,7 @@ abstract class OrderTestSupport extends IntegrationTest {
 
     protected ResultActions placeGuestOrder(String body) throws Exception {
         return mockMvc.perform(post("/api/guest/orders")
+                .header("Idempotency-Key", UUID.randomUUID())
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 

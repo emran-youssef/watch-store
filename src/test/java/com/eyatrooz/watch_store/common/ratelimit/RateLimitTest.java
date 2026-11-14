@@ -7,6 +7,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.util.UUID;
+
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -95,6 +97,7 @@ class RateLimitTest extends IntegrationTest {
     private ResultActions guestOrder(String ip, Long productId) throws Exception {
         return mockMvc.perform(post("/api/guest/orders")
                 .header("X-Forwarded-For", ip)
+                .header("Idempotency-Key", UUID.randomUUID())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         { "fullName": "Sara Haddad", "email": "sara@example.com", "phone": "0791234567",
@@ -124,6 +127,7 @@ class RateLimitTest extends IntegrationTest {
     private ResultActions customerOrder(Long userId) throws Exception {
         return mockMvc.perform(post("/api/orders")
                 .cookie(loginAs(userId))
+                .header("Idempotency-Key", UUID.randomUUID())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         { "newAddress": { "city": "Amman", "street": "Rainbow Street" }, "phone": "0791234567" }
