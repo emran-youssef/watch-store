@@ -28,9 +28,11 @@ public class GuestOrderController {
 
     @PostMapping
     public ResponseEntity<PlacedOrder> placeOrder(
-            @Valid @RequestBody GuestPlaceOrderRequest request, HttpServletRequest http){
+            @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+            @Valid @RequestBody GuestPlaceOrderRequest request,
+            HttpServletRequest http){
         rateLimiter.check("guest-order:" + ClientIp.from(http), limits.guestOrder());
-        return ResponseEntity.status(HttpStatus.CREATED).body(guestOrderService.placeOrder(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(guestOrderService.placeOrder(idempotencyKey, request));
     }
 
     @GetMapping("/{id}")

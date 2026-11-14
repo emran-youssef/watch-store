@@ -29,11 +29,14 @@ public class CustomerOrderController {
 
     @PostMapping
     public ResponseEntity<PlacedOrder> placeOrder(
-            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PlaceOrderRequest request){
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+            @Valid @RequestBody PlaceOrderRequest request){
+
         // The token's subject is the logged-in user's id (set in TokenService.createToken)
         Long userId = Long.valueOf(jwt.getSubject());
         rateLimiter.check("customer-order:" + userId, limits.customerOrder());
-        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.placeOrder(userId, request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.placeOrder(userId, idempotencyKey, request));
     }
 
     @GetMapping

@@ -5,6 +5,8 @@ import com.eyatrooz.watch_store.cart.repository.CartRepository;
 import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.common.idempotency.IdempotencyKey;
+import com.eyatrooz.watch_store.common.idempotency.IdempotencyKeyRepository;
 import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.OrderSummary;
 import com.eyatrooz.watch_store.order.dto.response.PlacedOrder;
@@ -25,6 +27,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +41,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class CustomerOrderService {
+    private final IdempotencyKeyRepository idempotencyKeyRepository;
 
     private final CartRepository cartRepository;
     private final OrderRepository orderRepository;
@@ -55,7 +59,16 @@ public class CustomerOrderService {
 
     @Transactional
     // Turns the customer's cart into an order.
-    public PlacedOrder placeOrder(Long userId, PlaceOrderRequest request){
+    public PlacedOrder placeOrder(Long userId, UUID idempotencyKey, PlaceOrderRequest request){
+
+        // Same key sent again: return the order it already made
+        var savedOrder = orderPlacementHelper.findOrderByKey(idempotencyKey);
+        if (savedOrder.isPresent()) {
+            var existingOrder = savedOrder.get();
+            return PlacedOrder.from(
+                    existingOrder, cancelWindowSeconds,
+                    orderThumbnailHelper.thumbnailsOf(List.of(existingOrder)));
+        }
 
         var profile = profileRepository.findById(userId)
                 .orElseThrow(()-> new ApiException(
@@ -95,6 +108,14 @@ public class CustomerOrderService {
         // Saves the order and its items
         orderRepository.save(order);
 
+        // Links the key to the new order, so a repeated request finds it
+        try {
+            idempotencyKeyRepository.saveAndFlush(IdempotencyKey.create(idempotencyKey, order));
+        } catch (DataIntegrityViolationException ex) {
+            // Another request with the same key saved it first: this one is undone
+            throw new ApiException(ErrorType.ORDER_IN_PROGRESS, "Your order is already being placed");
+        }
+
         // Only a new address can be saved; a picked one is already in the customer's addresses
         if (request.newAddress() != null && Boolean.TRUE.equals(request.saveAddress()))
             addressRepository.save(address);
@@ -105,7 +126,9 @@ public class CustomerOrderService {
         log.info("------ Order placed: id={}, userId={}, items={}, total={} ------",
                 order.getId(), userId, requestedProducts.size(), total);
 
-        return PlacedOrder.from(order, cancelWindowSeconds, orderThumbnailHelper.thumbnailsOf(List.of(order)));
+        return PlacedOrder.from(order,
+                cancelWindowSeconds,
+                orderThumbnailHelper.thumbnailsOf(List.of(order)));
     }
 
     // One of the customer's own orders

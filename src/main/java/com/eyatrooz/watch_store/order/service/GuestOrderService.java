@@ -2,6 +2,8 @@ package com.eyatrooz.watch_store.order.service;
 
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.common.idempotency.IdempotencyKey;
+import com.eyatrooz.watch_store.common.idempotency.IdempotencyKeyRepository;
 import com.eyatrooz.watch_store.order.dto.request.GuestOrderItemRequest;
 import com.eyatrooz.watch_store.order.dto.request.GuestPlaceOrderRequest;
 import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
@@ -21,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +39,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class GuestOrderService {
+    private final IdempotencyKeyRepository idempotencyKeyRepository;
 
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
@@ -49,7 +53,17 @@ public class GuestOrderService {
 
     // An order from a visitor without an account. Any failure undoes everything: stock and order
     @Transactional
-    public PlacedOrder placeOrder(GuestPlaceOrderRequest request){
+    public PlacedOrder placeOrder(UUID idempotencyKey, GuestPlaceOrderRequest request){
+
+        // Idempotency check
+        var key = orderPlacementHelper.findOrderByKey(idempotencyKey);
+        if(key.isPresent()){
+            var existingOrder = key.get();
+            return PlacedOrder.from(
+                    existingOrder,
+                    cancelWindowSeconds,
+                    orderThumbnailHelper.thumbnailsOf(List.of(existingOrder)));
+        }
 
         // The products come from the guest's browser, so each one is looked up here
         var productIds = request.items().stream().map(GuestOrderItemRequest::productId).toList();
@@ -86,6 +100,14 @@ public class GuestOrderService {
 
         // Saves the order and its items
         orderRepository.save(order);
+
+        // Links the key to the new order, so a repeated request finds it
+        try {
+            idempotencyKeyRepository.saveAndFlush(IdempotencyKey.create(idempotencyKey, order));
+        } catch (DataIntegrityViolationException ex) {
+            // Another request with the same key saved it first: this one is undone
+            throw new ApiException(ErrorType.ORDER_IN_PROGRESS, "Your order is already being placed");
+        }
 
         log.info("------ Guest order placed: id={}, items={}, total={} ------",
                 order.getId(), requestedProducts.size(), total);

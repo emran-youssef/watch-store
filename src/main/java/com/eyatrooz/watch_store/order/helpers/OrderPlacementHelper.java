@@ -2,6 +2,7 @@ package com.eyatrooz.watch_store.order.helpers;
 
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.common.idempotency.IdempotencyKeyRepository;
 import com.eyatrooz.watch_store.order.entity.Order;
 import com.eyatrooz.watch_store.order.entity.OrderItem;
 import com.eyatrooz.watch_store.order.dto.request.PlaceOrderRequest;
@@ -16,6 +17,8 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 // The small steps the order services lean on when placing an order
 @Component
@@ -24,6 +27,13 @@ public class OrderPlacementHelper {
 
     private final AddressRepository addressRepository;
     private final InventoryRepository inventoryRepository;
+    private final IdempotencyKeyRepository idempotencyKeyRepository;
+
+    // The order an earlier request with this key already made, if any
+    public Optional<Order> findOrderByKey(UUID idempotencyKey){
+        return idempotencyKeyRepository.findByIdempotencyKey(idempotencyKey)
+                .map(savedKey -> savedKey.getOrder());
+    }
 
     // A product the owner has hidden must be removed before the order can be placed
     public void rejectHiddenProducts(List<RequestedProduct> requestedProducts){
@@ -31,7 +41,8 @@ public class OrderPlacementHelper {
             var product = requested.product();
             if (product.isHidden())
                 throw new ApiException(
-                        ErrorType.OUT_OF_STOCK, product.getName() + " is unavailable. Remove it to place the order.");
+                        ErrorType.OUT_OF_STOCK,
+                        product.getName() + " is unavailable. Remove it to place the order.");
         }
     }
 
