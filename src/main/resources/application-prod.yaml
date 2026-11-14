@@ -7,6 +7,8 @@ spring:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  # Order links in emails point here, like https://miqat-shop.up.railway.app
+  frontend-url: ${FRONTEND_BASE_URL}
   # Cloudflare R2 (R-14)
   storage:
     endpoint: ${STORAGE_ENDPOINT}

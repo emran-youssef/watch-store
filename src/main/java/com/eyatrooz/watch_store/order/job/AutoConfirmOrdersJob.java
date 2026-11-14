@@ -46,7 +46,7 @@ public class AutoConfirmOrdersJob {
                 cartItemRepository.removeOrderedProducts(order.getUser().getId(), order.getId());
 
             // The "order placed" email goes out only after all the confirms are saved
-            eventPublisher.publishEvent(new OrderEmailEvent(order.contactEmail(), order.getId(), OrderStatus.CONFIRMED));
+            eventPublisher.publishEvent(new OrderEmailEvent(order.contactEmail(), order.getId(), OrderStatus.CONFIRMED, order.isGuest()));
         }
 
         if (confirmed > 0)

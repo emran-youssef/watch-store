@@ -12,6 +12,8 @@ spring:
 app:
   cors:
     allowed-origins: http://localhost:3000
+  # Order links in emails point here
+  frontend-url: http://localhost:3000
 
   # Tests never send real email
   email:

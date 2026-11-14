@@ -192,7 +192,7 @@ public class CustomerOrderService {
         cartItemRepository.removeOrderedProducts(userId, orderId);
 
         // The "order placed" email goes out only after this change is saved
-        eventPublisher.publishEvent(new OrderEmailEvent(order.contactEmail(), orderId, OrderStatus.CONFIRMED));
+        eventPublisher.publishEvent(new OrderEmailEvent(order.contactEmail(), orderId, OrderStatus.CONFIRMED, order.isGuest()));
 
         log.info("------ Order confirmed by customer: id={}, userId={} ------", orderId, userId);
 

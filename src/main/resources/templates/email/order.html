@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- One design for every order email; the listener fills title, lines and number -->
+<!-- One design for every order email; the listener fills title, lines, number, link and guest -->
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
     <meta charset="UTF-8">
@@ -39,7 +39,7 @@
 
                 <!-- Order number -->
                 <tr>
-                    <td align="center" style="padding:0 0 40px 0; border-bottom:1px solid #e0e0e0;">
+                    <td align="center" style="padding:0 0 32px 0;">
                         <div style="font-family:Arial, Helvetica, sans-serif; font-size:11px; letter-spacing:0.2em; text-transform:uppercase; color:#16191b;">
                             Order
                         </div>
@@ -47,6 +47,39 @@
                              style="margin-top:6px; font-family:Arial, Helvetica, sans-serif; font-size:15px; letter-spacing:0.08em; color:#16191b;">
                             #3F2A9C1E
                         </div>
+                    </td>
+                </tr>
+
+                <!-- View order button, then the full link for mail apps without buttons -->
+                <tr>
+                    <td align="center" style="padding:0 0 40px 0; border-bottom:1px solid #e0e0e0;">
+                        <table role="presentation" cellpadding="0" cellspacing="0">
+                            <tr>
+                                <td align="center" bgcolor="#000000" style="background-color:#000000;">
+                                    <a th:href="${link}" href="#" target="_blank"
+                                       style="display:inline-block; padding:14px 32px; font-family:Arial, Helvetica, sans-serif; font-size:12px; letter-spacing:0.2em; text-transform:uppercase; color:#ffffff; text-decoration:none;">
+                                        View your order
+                                    </a>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Guests have no account, so the email is their only way back -->
+                        <p th:if="${guest}"
+                           style="margin:20px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:13px; line-height:1.6; color:#16191b;">
+                            Keep this email. This link is the only way to see your order without an account.
+                        </p>
+
+                        <!-- Small grey text that wraps anywhere, so a long link never widens the email -->
+                        <p style="margin:20px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:1.6; color:#8a8a8a;">
+                            Or copy this link:
+                        </p>
+                        <p style="margin:2px 0 0 0; max-width:360px; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:1.6; color:#8a8a8a; word-break:break-all; overflow-wrap:anywhere;">
+                            <a th:href="${link}" th:text="${link}" href="#" target="_blank"
+                               style="color:#8a8a8a; text-decoration:underline;">
+                                https://miqat-shop.up.railway.app/orders/3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0a1b77
+                            </a>
+                        </p>
                     </td>
                 </tr>
 

@@ -145,6 +145,11 @@ public class Order {
 		return user != null ? user.getEmail() : guestEmail;
 	}
 
+	// A guest order has no user
+	public boolean isGuest() {
+		return user == null;
+	}
+
 	private void requireStatus(OrderStatus expected, String message) {
 		if (this.status != expected)
 			throw new ApiException(ErrorType.INVALID_STATUS_TRANSITION, message);

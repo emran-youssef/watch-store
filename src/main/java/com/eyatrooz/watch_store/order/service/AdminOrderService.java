@@ -130,7 +130,7 @@ public class AdminOrderService {
             inventoryRepository.increaseStock(item.getProduct().getId(), item.getQuantity());
 
         // The customer or guest gets a "cancelled" email only after this change is saved
-        eventPublisher.publishEvent(new OrderEmailEvent(order.contactEmail(), orderId, OrderStatus.CANCELLED));
+        eventPublisher.publishEvent(new OrderEmailEvent(order.contactEmail(), orderId, OrderStatus.CANCELLED, order.isGuest()));
 
         log.info("------ Order cancelled by owner: id={}, items={} ------", orderId, sorted.size());
 
@@ -159,7 +159,7 @@ public class AdminOrderService {
         }
 
         // The customer or guest gets an email only after this change is saved
-        eventPublisher.publishEvent(new OrderEmailEvent(order.contactEmail(), orderId, status));
+        eventPublisher.publishEvent(new OrderEmailEvent(order.contactEmail(), orderId, status, order.isGuest()));
 
         log.info("------ Order status changed by owner: id={}, status={} ------", orderId, status);
 
