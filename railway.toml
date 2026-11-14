@@ -1,0 +1,6 @@
+# Railway reads this on every deploy; only the keys here change, the rest stays from the dashboard
+[deploy]
+# The new version gets traffic only after this answers 200; if not, the old version keeps running
+healthcheckPath = "/api/health"
+# Seconds to wait for the new version before the deploy fails
+healthcheckTimeout = 300
