@@ -4,11 +4,16 @@ import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.retry.RetryPolicy;
+import org.springframework.core.retry.RetryTemplate;
 import org.springframework.mail.MailException;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+
+import java.time.Duration;
 
 @Slf4j
 @Service
@@ -16,6 +21,14 @@ import org.springframework.stereotype.Service;
 public class EmailService {
 
     private final JavaMailSender mailSender;
+
+    // 3 tries in total: waits 5 seconds, then 10 seconds; only Gmail or network problems are retried
+    private final RetryTemplate retryTemplate = new RetryTemplate(RetryPolicy.builder()
+            .maxRetries(2)
+            .delay(Duration.ofSeconds(5))
+            .multiplier(2)
+            .includes(MailSendException.class)
+            .build());
 
     @Value("${app.email.enabled}")
     private boolean enabled;
@@ -41,7 +54,8 @@ public class EmailService {
             // true = the body is HTML, not plain text
             helper.setText(html, true);
 
-            mailSender.send(message);
+            // Tries again if Gmail can't be reached
+            retryTemplate.invoke(() -> mailSender.send(message));
             log.info("------ Email sent: to={}, subject={} ------", to, subject);
         } catch (MailException | MessagingException e){
             log.warn("------ Email failed: to={}, subject={}, reason={} ------", to, subject, e.getMessage());
