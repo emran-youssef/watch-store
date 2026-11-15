@@ -50,7 +50,8 @@ public class RateLimiter {
                         properties.customerOrder(),
                         properties.register(),
                         properties.login(),
-                        properties.changePassword())
+                        properties.changePassword(),
+                        properties.registerCode())
                 .map(RateLimitProperties.Limit::window)
                 .max(Duration::compareTo)
                 .orElseThrow();

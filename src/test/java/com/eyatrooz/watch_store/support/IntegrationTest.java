@@ -3,6 +3,7 @@ package com.eyatrooz.watch_store.support;
 import com.eyatrooz.watch_store.common.security.TokenService;
 import com.eyatrooz.watch_store.user.dto.auth.UserSummary;
 import com.eyatrooz.watch_store.user.enums.Role;
+import com.eyatrooz.watch_store.user.service.auth.RegisterCodeStore;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +20,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
+import java.util.Locale;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -44,6 +46,9 @@ public abstract class IntegrationTest {
     @Autowired
     protected TokenService tokenService;
 
+    @Autowired
+    protected RegisterCodeStore registerCodeStore;
+
     // Labels each test's block in the logs
     @BeforeEach
     void logTestStart(TestInfo testInfo){
@@ -64,13 +69,18 @@ public abstract class IntegrationTest {
         });
     }
 
+    // Makes a register code for the email, like the "send code" endpoint does; tests send no email
+    protected String codeFor(String email) {
+        return registerCodeStore.newCode(email.trim().toLowerCase(Locale.ROOT));
+    }
+
     // Registers a customer through the API and returns the new user's id
     protected Long registerUser(String email) throws Exception {
         String response = mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                { "email": "%s", "password": "Secret123!" }
-                                """.formatted(email)))
+                                { "email": "%s", "password": "Secret123!", "code": "%s" }
+                                """.formatted(email, codeFor(email))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
 
@@ -80,12 +90,12 @@ public abstract class IntegrationTest {
 
     // The login cookie for a customer, made the same way login makes it
     protected Cookie loginAs(Long userId){
-        return loginCookie(new UserSummary(userId, "user" + userId + "@example.com", Role.CUSTOMER));
+        return loginCookie(new UserSummary(userId, "user" + userId + "@gmail.com", Role.CUSTOMER));
     }
 
     // The login cookie for the store owner
     protected Cookie ownerCookie(){
-        return loginCookie(new UserSummary(OWNER_ID, "owner@example.com", Role.OWNER));
+        return loginCookie(new UserSummary(OWNER_ID, "owner@gmail.com", Role.OWNER));
     }
 
     protected Cookie loginCookie(UserSummary user){

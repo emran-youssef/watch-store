@@ -2,6 +2,7 @@ package com.eyatrooz.watch_store.user.service.auth;
 
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.common.error.ErrorType;
+import com.eyatrooz.watch_store.common.email.EmailService;
 import com.eyatrooz.watch_store.common.security.TokenService;
 import com.eyatrooz.watch_store.user.dto.auth.*;
 import com.eyatrooz.watch_store.user.entity.RefreshToken;
@@ -23,11 +24,30 @@ import java.util.Locale;
 @Service
 @RequiredArgsConstructor
 public class AuthService {
+
+
+    private final TokenService tokenService;
+    private final EmailService emailService;
+    private final UserRepository userRepository;
+    private final RegisterCodeStore registerCodeStore;
+
     private final RefreshTokenRepository refreshTokenRepository;
 
-    private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-    private final TokenService tokenService;
+
+
+    // Sends a new register code to the email; also used by the resend button
+    public void sendRegisterCode(RegisterCodeRequest request){
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+
+        if (userRepository.existsByEmail(email))
+            throw new ApiException(ErrorType.DUPLICATE_ACCOUNT, "An account with this email already exists");
+
+        String code = registerCodeStore.newCode(email);
+        emailService.sendCode(email, code);
+
+        log.info("------ Register code made and sent to the email service ------");
+    }
 
     @Transactional
     public LoginResult register(RegisterRequest request){
@@ -35,6 +55,11 @@ public class AuthService {
 
         if (userRepository.existsByEmail(email))
             throw new ApiException(ErrorType.DUPLICATE_ACCOUNT, "An account with this email already exists");
+
+        // useCode compares the typed code with the sent one, only the newest works, once, within 5 minutes
+        if (!registerCodeStore.useCode(email, request.code()))
+            throw new ApiException(ErrorType.INVALID_CODE,
+                    "This code is wrong or has expired. Please check it or send a new one.");
 
         var newUser = User.registerCustomer(email, hashPassword(request.password()));
         var savedUser = userRepository.save(newUser);

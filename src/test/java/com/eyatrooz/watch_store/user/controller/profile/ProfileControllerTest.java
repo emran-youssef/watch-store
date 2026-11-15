@@ -24,7 +24,7 @@ class ProfileControllerTest extends IntegrationTest {
 
     @Test
     void create_returnsProfile() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
 
         createProfile(userId, """
                 { "firstName": "  Sara ", "lastName": " Haddad ", "phone": "+962791234567" }
@@ -38,7 +38,7 @@ class ProfileControllerTest extends IntegrationTest {
 
     @Test
     void create_missingFields_returnsFieldErrors() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
 
         createProfile(userId, "{}")
                 .andExpect(status().isBadRequest())
@@ -51,7 +51,7 @@ class ProfileControllerTest extends IntegrationTest {
 
     @Test
     void create_invalidPhones_areRejected() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         // landline, wrong operator digit, too short, spaces, wrong country code
         String[] invalid = {"065123456", "0761234567", "079123456", "079 123 4567", "+962691234567"};
 
@@ -67,7 +67,7 @@ class ProfileControllerTest extends IntegrationTest {
 
     @Test
     void create_secondTime_returns409() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         createProfile(userId, PROFILE_BODY).andExpect(status().isCreated());
 
         createProfile(userId, PROFILE_BODY)
@@ -77,8 +77,8 @@ class ProfileControllerTest extends IntegrationTest {
 
     @Test
     void create_samePhoneForTwoUsers_isAllowed() throws Exception {
-        Long sara = registerUser("sara@example.com");
-        Long omar = registerUser("omar@example.com");
+        Long sara = registerUser("sara@gmail.com");
+        Long omar = registerUser("omar@gmail.com");
 
         createProfile(sara, PROFILE_BODY).andExpect(status().isCreated());
         createProfile(omar, PROFILE_BODY).andExpect(status().isCreated());
@@ -95,7 +95,7 @@ class ProfileControllerTest extends IntegrationTest {
 
     @Test
     void get_beforeCreate_returns404() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
 
         getProfile(userId)
                 .andExpect(status().isNotFound())
@@ -104,7 +104,7 @@ class ProfileControllerTest extends IntegrationTest {
 
     @Test
     void get_afterCreate_returnsProfile() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         createProfile(userId, PROFILE_BODY).andExpect(status().isCreated());
 
         getProfile(userId)
@@ -125,7 +125,7 @@ class ProfileControllerTest extends IntegrationTest {
 
     @Test
     void update_beforeCreate_returns404() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
 
         updateProfile(userId, """
                 { "firstName": "Lina" }
@@ -136,7 +136,7 @@ class ProfileControllerTest extends IntegrationTest {
 
     @Test
     void update_oneField_keepsTheOthers() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         createProfile(userId, PROFILE_BODY).andExpect(status().isCreated());
 
         updateProfile(userId, """
@@ -152,7 +152,7 @@ class ProfileControllerTest extends IntegrationTest {
 
     @Test
     void update_phone() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         createProfile(userId, PROFILE_BODY).andExpect(status().isCreated());
 
         updateProfile(userId, """
@@ -166,7 +166,7 @@ class ProfileControllerTest extends IntegrationTest {
 
     @Test
     void update_emptyBody_changesNothing() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         createProfile(userId, PROFILE_BODY).andExpect(status().isCreated());
 
         updateProfile(userId, "{}")
@@ -178,7 +178,7 @@ class ProfileControllerTest extends IntegrationTest {
 
     @Test
     void update_blankOrInvalidFields_areRejected() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         createProfile(userId, PROFILE_BODY).andExpect(status().isCreated());
 
         updateProfile(userId, """

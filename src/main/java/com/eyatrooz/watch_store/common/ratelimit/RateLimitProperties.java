@@ -11,7 +11,8 @@ public record RateLimitProperties(
         Limit customerOrder,
         Limit register,
         Limit login,
-        Limit changePassword) {
+        Limit changePassword,
+        Limit registerCode) {
 
     // How many requests are allowed in one time window
     public record Limit(int requests, Duration window) {

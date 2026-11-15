@@ -42,7 +42,7 @@ class GuestOrderControllerTest extends OrderTestSupport {
         var order = jdbcTemplate.queryForMap("SELECT user_id, guest_full_name, guest_email FROM orders");
         assertThat(order.get("user_id")).isNull();
         assertThat(order.get("guest_full_name")).isEqualTo("Sara Haddad");
-        assertThat(order.get("guest_email")).isEqualTo("sara@example.com");
+        assertThat(order.get("guest_email")).isEqualTo("sara@gmail.com");
     }
 
     @Test
@@ -96,7 +96,7 @@ class GuestOrderControllerTest extends OrderTestSupport {
                 .andExpect(jsonPath("$.items", hasSize(1)));
 
         // A registered customer's order can't be opened through the guest link
-        Long userId = registerCustomer("omar@example.com");
+        Long userId = registerCustomer("omar@gmail.com");
         putInCart(userId, productId, 1);
         String customerOrderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
 
@@ -124,7 +124,7 @@ class GuestOrderControllerTest extends OrderTestSupport {
         assertThat(stockOf(productId)).isEqualTo(5);
 
         // A registered customer's order can't be cancelled through the guest link
-        Long userId = registerCustomer("omar@example.com");
+        Long userId = registerCustomer("omar@gmail.com");
         putInCart(userId, productId, 1);
         String customerOrderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
 
@@ -192,7 +192,7 @@ class GuestOrderControllerTest extends OrderTestSupport {
 
     private static String guestOrder(String items){
         return """
-                { "fullName": "Sara Haddad", "email": "sara@example.com", "phone": "%s",
+                { "fullName": "Sara Haddad", "email": "sara@gmail.com", "phone": "%s",
                   "address": %s, "items": [ %s ] }
                 """.formatted(PHONE, ADDRESS, items);
     }

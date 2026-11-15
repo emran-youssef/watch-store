@@ -32,7 +32,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void create_fullAddress() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
 
         createAddress(userId, FULL_ADDRESS)
                 .andExpect(status().isCreated())
@@ -45,7 +45,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void create_withoutBuildingNumber() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
 
         createAddress(userId, MINIMAL_ADDRESS)
                 .andExpect(status().isCreated())
@@ -56,7 +56,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void create_trimsAndStoresBlankOptionalsAsNull() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
 
         createAddress(userId, """
                 { "city": "  Amman ", "street": " Mecca Street ", "buildingNumber": "   ", "notes": "" }
@@ -70,7 +70,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void create_missingCityAndStreet_returnsFieldErrors() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
 
         createAddress(userId, "{}")
                 .andExpect(status().isBadRequest())
@@ -82,7 +82,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void create_tooLongBuildingNumber_returns400() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
 
         createAddress(userId, """
                 { "city": "Amman", "street": "Mecca Street", "buildingNumber": "%s" }
@@ -102,8 +102,8 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void list_returnsOnlyTheUsersAddresses_oldestFirst() throws Exception {
-        Long sara = registerUser("sara@example.com");
-        Long omar = registerUser("omar@example.com");
+        Long sara = registerUser("sara@gmail.com");
+        Long omar = registerUser("omar@gmail.com");
         createAddress(sara, FULL_ADDRESS);
         createAddress(omar, FULL_ADDRESS);
         createAddress(sara, MINIMAL_ADDRESS);
@@ -117,7 +117,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void list_noAddresses_returnsEmptyArray() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
 
         listAddresses(userId)
                 .andExpect(status().isOk())
@@ -135,7 +135,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void get_ownAddress() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long addressId = createAddressId(userId, FULL_ADDRESS);
 
         getAddress(userId, addressId)
@@ -146,7 +146,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void get_missingAddress_returns404() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
 
         getAddress(userId, 9999L)
                 .andExpect(status().isNotFound())
@@ -156,8 +156,8 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void get_otherUsersAddress_returns404() throws Exception {
-        Long sara = registerUser("sara@example.com");
-        Long omar = registerUser("omar@example.com");
+        Long sara = registerUser("sara@gmail.com");
+        Long omar = registerUser("omar@gmail.com");
         Long addressId = createAddressId(sara, FULL_ADDRESS);
 
         getAddress(omar, addressId)
@@ -174,7 +174,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void notFoundError_hasErrorResponseShape() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
 
         getAddress(userId, 9999L)
                 .andExpect(status().isNotFound())
@@ -189,7 +189,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void update_oneField_keepsTheOthers() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long addressId = createAddressId(userId, FULL_ADDRESS);
 
         updateAddress(userId, addressId, """
@@ -206,7 +206,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void update_allFields() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long addressId = createAddressId(userId, MINIMAL_ADDRESS);
 
         updateAddress(userId, addressId, FULL_ADDRESS)
@@ -219,7 +219,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void update_emptyOptionalFields_clearThem() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long addressId = createAddressId(userId, FULL_ADDRESS);
 
         updateAddress(userId, addressId, """
@@ -233,7 +233,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void update_blankCityOrStreet_isRejected() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long addressId = createAddressId(userId, FULL_ADDRESS);
 
         updateAddress(userId, addressId, """
@@ -248,8 +248,8 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void update_otherUsersAddress_returns404_andLeavesItUnchanged() throws Exception {
-        Long sara = registerUser("sara@example.com");
-        Long omar = registerUser("omar@example.com");
+        Long sara = registerUser("sara@gmail.com");
+        Long omar = registerUser("omar@gmail.com");
         Long addressId = createAddressId(sara, FULL_ADDRESS);
 
         updateAddress(omar, addressId, """
@@ -265,7 +265,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void delete_ownAddress_returns204_andRemovesIt() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long addressId = createAddressId(userId, FULL_ADDRESS);
 
         deleteAddress(userId, addressId)
@@ -278,8 +278,8 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void delete_otherUsersAddress_returns404_andKeepsIt() throws Exception {
-        Long sara = registerUser("sara@example.com");
-        Long omar = registerUser("omar@example.com");
+        Long sara = registerUser("sara@gmail.com");
+        Long omar = registerUser("omar@gmail.com");
         Long addressId = createAddressId(sara, FULL_ADDRESS);
 
         deleteAddress(omar, addressId)
@@ -291,7 +291,7 @@ class AddressControllerTest extends IntegrationTest {
 
     @Test
     void delete_missingAddress_returns404() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
 
         deleteAddress(userId, 9999L)
                 .andExpect(status().isNotFound())

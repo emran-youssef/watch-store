@@ -84,6 +84,10 @@ app:
     change-password:
       requests: 5
       window: 15m
+    # Counted per typed email; covers the first code and every resend
+    register-code:
+      requests: 3
+      window: 1h
 
 management:
   # Health doesn't check Gmail, so the app isn't DOWN when email is down

@@ -26,7 +26,7 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void addToCart_returnsCart_withTheNewItem() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
 
         addToCart(userId, productId, 2)
@@ -42,7 +42,7 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void addToCart_sameProductAgain_raisesTheQuantity() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
 
         addToCart(userId, productId, 2).andExpect(status().isOk());
@@ -56,7 +56,7 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void addToCart_overStock_returns409_andLeavesTheCartUnchanged() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 3);
 
         // Nothing in the cart yet
@@ -80,7 +80,7 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void addToCart_hiddenProduct_returns404() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         hideProduct(productId);
 
@@ -91,7 +91,7 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void addToCart_quantityBelowOne_returns400() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
 
         addToCart(userId, productId, 0)
@@ -104,7 +104,7 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void get_withoutCart_returnsEmptyCart() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
 
         getCart(userId)
                 .andExpect(status().isOk())
@@ -117,7 +117,7 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void get_returnsItemsOldestFirst_withSubtotal() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long seamasterId = createProduct("Seamaster", "Omega", 5);
         Long submarinerId = createProduct("Submariner", "Rolex", 3);
 
@@ -137,7 +137,7 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void get_hiddenProduct_isUnavailable_andLeftOutOfSubtotal() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long seamasterId = createProduct("Seamaster", "Omega", 5);
         Long submarinerId = createProduct("Submariner", "Rolex", 3);
 
@@ -158,7 +158,7 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void updateCartItem_replacesTheQuantity() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         Long itemId = addToCartAndGetItemId(userId, productId, 2);
 
@@ -172,7 +172,7 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void updateCartItem_overStock_returns409_andKeepsTheQuantity() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 3);
         Long itemId = addToCartAndGetItemId(userId, productId, 2);
 
@@ -187,8 +187,8 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void updateCartItem_ofAnotherUser_returns404() throws Exception {
-        Long saraId = registerUser("sara@example.com");
-        Long omarId = registerUser("omar@example.com");
+        Long saraId = registerUser("sara@gmail.com");
+        Long omarId = registerUser("omar@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         Long saraItemId = addToCartAndGetItemId(saraId, productId, 2);
 
@@ -210,7 +210,7 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void updateCartItem_hiddenProduct_returns404_andKeepsTheQuantity() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         Long itemId = addToCartAndGetItemId(userId, productId, 2);
         hideProduct(productId);
@@ -228,7 +228,7 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void removeCartItem_returnsCart_withoutTheItem() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long seamasterId = createProduct("Seamaster", "Omega", 5);
         Long submarinerId = createProduct("Submariner", "Rolex", 3);
         Long seamasterItemId = addToCartAndGetItemId(userId, seamasterId, 2);
@@ -246,8 +246,8 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void removeCartItem_ofAnotherUser_returns404() throws Exception {
-        Long saraId = registerUser("sara@example.com");
-        Long omarId = registerUser("omar@example.com");
+        Long saraId = registerUser("sara@gmail.com");
+        Long omarId = registerUser("omar@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         Long saraItemId = addToCartAndGetItemId(saraId, productId, 2);
         addToCart(omarId, productId, 1).andExpect(status().isOk());
@@ -264,7 +264,7 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void addToCart_twice_usesOneCartPerUser() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long seamasterId = createProduct("Seamaster", "Omega", 5);
         Long submarinerId = createProduct("Submariner", "Rolex", 3);
 
@@ -276,7 +276,7 @@ class CartControllerTest extends IntegrationTest {
 
     @Test
     void cartChanges_leaveTheStockUntouched() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
 
         Long itemId = addToCartAndGetItemId(userId, productId, 2);

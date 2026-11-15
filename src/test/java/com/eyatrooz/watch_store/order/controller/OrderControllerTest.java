@@ -35,7 +35,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void placeOrder_withSavedAddress_returns201_decreasesStock_andKeepsTheCart() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long addressId = createAddress(userId);
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 2);
@@ -70,7 +70,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void placeOrder_sameKeyTwice_returnsTheSameOrder_andPlacesOnlyOne() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 2);
         UUID key = UUID.randomUUID();
@@ -91,7 +91,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void placeOrder_withoutKey_returns400_andPlacesNothing() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 2);
 
@@ -105,7 +105,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void placeOrder_withNewAddress_andSave_addsTheAddressToTheCustomer() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 1);
 
@@ -123,7 +123,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void placeOrder_withNewAddress_withoutSave_addsNoAddress() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 1);
 
@@ -137,7 +137,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void placeOrder_savePhone_replacesTheProfilePhone_onlyWhenAsked() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
 
         // A different phone without "save": the order has it, the profile keeps its own
@@ -162,7 +162,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void placeOrder_withoutProfile_returns409() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 1);
 
@@ -176,7 +176,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void placeOrder_withEmptyCart_returns409() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
 
         placeOrder(userId, ORDER_WITH_NEW_ADDRESS)
                 .andExpect(status().isConflict())
@@ -186,7 +186,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void placeOrder_notEnoughStock_rejectsTheWholeOrder_andDecreasesNothing() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long inStockId = createProduct("Seamaster", "Omega", 5);
         Long shortId = createProduct("Speedmaster", "Omega", 2);
         putInCart(userId, inStockId, 2);
@@ -209,7 +209,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void placeOrder_twoProductsShort_namesBothInOneMessage() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long inStockId = createProduct("Seamaster", "Omega", 5);
         Long firstShortId = createProduct("Speedmaster", "Omega", 2);
         Long secondShortId = createProduct("Constellation", "Omega", 2);
@@ -234,8 +234,8 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void placeOrder_twoCustomersAndOneUnitLeft_onlyOneOrderIsPlaced() throws Exception {
-        Long firstUserId = registerCustomer("sara@example.com");
-        Long secondUserId = registerCustomer("omar@example.com");
+        Long firstUserId = registerCustomer("sara@gmail.com");
+        Long secondUserId = registerCustomer("omar@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 1);
         putInCart(firstUserId, productId, 1);
         putInCart(secondUserId, productId, 1);
@@ -265,7 +265,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void placeOrder_keepsThePriceAndName_afterTheProductIsEdited() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 2);
         String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
@@ -287,7 +287,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void placeOrder_returnsTheCancelWindow() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 1);
 
@@ -309,8 +309,8 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void get_returnsTheCustomersOwnOrder_andHidesItFromAnotherCustomer() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
-        Long otherUserId = registerCustomer("omar@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
+        Long otherUserId = registerCustomer("omar@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 1);
         String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
@@ -328,7 +328,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void get_showsTheWatchPhoto() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         addImage(productId, "https://images.example.com/seamaster-1.jpg");
         addImage(productId, "https://images.example.com/seamaster-2.jpg");
@@ -345,7 +345,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void list_showsEachWatchWithItsNameAndPhoto() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long seamasterId = createProduct("Seamaster", "Omega", 5);
         Long speedmasterId = createProduct("Speedmaster", "Omega", 5);
         addImage(seamasterId, "https://images.example.com/seamaster-1.jpg");
@@ -374,7 +374,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void cancel_inTheWindow_cancelsTheOrder_andGivesTheStockBack() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 2);
         String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
@@ -397,7 +397,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void cancel_afterTheWindow_returns409_andKeepsTheStock() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 2);
         String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
@@ -415,7 +415,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void cancel_twice_givesTheStockBackOnlyOnce() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 2);
         String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
@@ -432,8 +432,8 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void cancel_anotherCustomersOrder_returns404_andChangesNothing() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
-        Long otherUserId = registerCustomer("omar@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
+        Long otherUserId = registerCustomer("omar@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 2);
         String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
@@ -448,7 +448,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void cancel_leavesTheCartAsItIs() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 2);
         String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
@@ -466,7 +466,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void confirm_removesOnlyTheOrderedProductsFromTheCart() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long orderedId = createProduct("Seamaster", "Omega", 5);
         Long addedLaterId = createProduct("Speedmaster", "Omega", 5);
         putInCart(userId, orderedId, 2);
@@ -485,7 +485,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void confirm_confirmsTheOrder_andACancelAfterItIsRefused() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 2);
         String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
@@ -507,7 +507,7 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void cancelAndConfirm_atTheSameMoment_onlyOneWins_andTheStockMatchesTheWinner() throws Exception {
-        Long userId = registerCustomer("sara@example.com");
+        Long userId = registerCustomer("sara@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
         putInCart(userId, productId, 2);
         String orderId = placeOrderId(userId, ORDER_WITH_NEW_ADDRESS);
@@ -547,8 +547,8 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void autoConfirm_confirmsAnOrderAfterItsWindow_andLeavesANewOrderPending() throws Exception {
-        Long saraId = registerCustomer("sara@example.com");
-        Long omarId = registerCustomer("omar@example.com");
+        Long saraId = registerCustomer("sara@gmail.com");
+        Long omarId = registerCustomer("omar@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
 
         // Sara's order is 11 seconds old, Omar's order is new
@@ -570,8 +570,8 @@ class OrderControllerTest extends OrderTestSupport {
 
     @Test
     void autoConfirm_removesTheOrderedProductFromTheCart_andKeepsTheCartOfAPendingOrder() throws Exception {
-        Long saraId = registerCustomer("sara@example.com");
-        Long omarId = registerCustomer("omar@example.com");
+        Long saraId = registerCustomer("sara@gmail.com");
+        Long omarId = registerCustomer("omar@gmail.com");
         Long productId = createProduct("Seamaster", "Omega", 5);
 
         putInCart(saraId, productId, 1);

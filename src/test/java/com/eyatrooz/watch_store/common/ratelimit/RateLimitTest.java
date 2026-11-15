@@ -50,24 +50,24 @@ class RateLimitTest extends IntegrationTest {
 
     @Test
     void register_thirdFromSameIp_returns429() throws Exception {
-        register("10.0.1.1", "a@example.com").andExpect(status().isCreated());
-        register("10.0.1.1", "b@example.com").andExpect(status().isCreated());
+        register("10.0.1.1", "a@gmail.com").andExpect(status().isCreated());
+        register("10.0.1.1", "b@gmail.com").andExpect(status().isCreated());
 
-        register("10.0.1.1", "c@example.com").andExpect(status().isTooManyRequests());
+        register("10.0.1.1", "c@gmail.com").andExpect(status().isTooManyRequests());
 
         // Another IP has its own counter
-        register("10.0.1.2", "c@example.com").andExpect(status().isCreated());
+        register("10.0.1.2", "c@gmail.com").andExpect(status().isCreated());
     }
 
     @Test
     void login_thirdForSameEmail_returns429_evenInOtherCase() throws Exception {
-        login("ali@example.com").andExpect(status().is(not(429)));
-        login("ali@example.com").andExpect(status().is(not(429)));
+        login("ali@gmail.com").andExpect(status().is(not(429)));
+        login("ali@gmail.com").andExpect(status().is(not(429)));
 
-        login("  ALI@example.com ").andExpect(status().isTooManyRequests());
+        login("  ALI@gmail.com ").andExpect(status().isTooManyRequests());
 
         // Another email has its own counter
-        login("omar@example.com").andExpect(status().is(not(429)));
+        login("omar@gmail.com").andExpect(status().is(not(429)));
     }
 
     @Test
@@ -100,7 +100,7 @@ class RateLimitTest extends IntegrationTest {
                 .header("Idempotency-Key", UUID.randomUUID())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        { "fullName": "Sara Haddad", "email": "sara@example.com", "phone": "0791234567",
+                        { "fullName": "Sara Haddad", "email": "sara@gmail.com", "phone": "0791234567",
                           "address": { "city": "Amman", "street": "Rainbow Street" },
                           "items": [ { "productId": %d, "quantity": 1 } ] }
                         """.formatted(productId)));
@@ -111,8 +111,8 @@ class RateLimitTest extends IntegrationTest {
                 .header("X-Forwarded-For", ip)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        { "email": "%s", "password": "Secret123!" }
-                        """.formatted(email)));
+                        { "email": "%s", "password": "Secret123!", "code": "%s" }
+                        """.formatted(email, codeFor(email))));
     }
 
     private ResultActions login(String email) throws Exception {

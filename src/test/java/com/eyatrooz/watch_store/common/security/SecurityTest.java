@@ -101,7 +101,7 @@ class SecurityTest extends IntegrationTest {
 
     @Test
     void customer_onAdminEndpoint_returns403() throws Exception {
-        Long userId = registerUser("sara@example.com");
+        Long userId = registerUser("sara@gmail.com");
 
         mockMvc.perform(get("/api/admin/products/hidden").cookie(loginAs(userId)))
                 .andExpect(status().isForbidden())
@@ -160,7 +160,7 @@ class SecurityTest extends IntegrationTest {
     private static String sign(JwtEncoder encoder, String userId, String role, Instant issuedAt, Instant expiresAt){
         var claims = JwtClaimsSet.builder()
                 .subject(userId)
-                .claim("email", "test@example.com")
+                .claim("email", "test@gmail.com")
                 .claim("role", role)
                 .issuedAt(issuedAt)
                 .expiresAt(expiresAt)

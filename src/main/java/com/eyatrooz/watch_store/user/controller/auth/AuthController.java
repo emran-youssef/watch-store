@@ -45,6 +45,17 @@ public class AuthController {
                 .body(result.session());
     }
 
+    @PostMapping("/register/code")
+    // Sends a register code to the email; the resend button calls this too
+    public ResponseEntity<Void> sendRegisterCode(@Valid @RequestBody RegisterCodeRequest request){
+        // Same email in any case or spacing shares one counter
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        rateLimiter.check("register-code:" + email, limits.registerCode());
+        authService.sendRegisterCode(request);
+
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/login")
     public ResponseEntity<AuthSession> login(@Valid @RequestBody LoginRequest request){
         // Same email in any case or spacing shares one counter

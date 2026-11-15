@@ -44,3 +44,5 @@ app:
       requests: 1000
     change-password:
       requests: 1000
+    register-code:
+      requests: 1000
