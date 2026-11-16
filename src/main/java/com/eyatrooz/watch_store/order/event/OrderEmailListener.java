@@ -73,6 +73,8 @@ public class OrderEmailListener {
         emailService.send(event.email(), title, html);
     }
 
+
+
     // Guest: {site}/order/{id}, customer: {site}/orders/{id}
     private String orderLink(OrderEmailEvent event){
         // Removes an ending slash, so the link never has "//"
