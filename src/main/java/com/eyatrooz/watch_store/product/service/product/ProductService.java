@@ -52,8 +52,8 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> listAvailableProducts(
-            String searchText, String brand, Gender gender, Movement movement, BigDecimal minPrice, BigDecimal maxPrice,
-            ProductSort sort, int page, int size){
+            String searchText, String brand, Gender gender, Movement movement,
+            BigDecimal minPrice, BigDecimal maxPrice, ProductSort sort, int page, int size){
         // A missing or blank brand means all brands, a missing gender means both, a missing movement or price means any
         String brandFilter = (brand == null || brand.isBlank()) ? null : brand.trim();
 

@@ -68,7 +68,8 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
             WHERE i.quantity > 0 AND p.isHidden = FALSE
                  AND (:text IS NULL
                  OR LOWER(p.name) LIKE LOWER(CONCAT('%', :text, '%'))
-                 OR LOWER(p.brand) LIKE LOWER(CONCAT('%', :text, '%')))
+                 OR LOWER(p.brand) LIKE LOWER(CONCAT('%', :text, '%'))
+                 OR LOWER(CONCAT(p.brand, ' ', p.name)) LIKE LOWER(CONCAT('%', :text, '%')))
                  AND (:gender IS NULL OR p.gender = :gender)
             """)
     Page<Inventory> search(
