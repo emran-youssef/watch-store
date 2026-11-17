@@ -3,6 +3,7 @@ package com.eyatrooz.watch_store.user.service.auth;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.email.EmailService;
+import com.eyatrooz.watch_store.common.email.EmailTemplates;
 import com.eyatrooz.watch_store.common.security.TokenService;
 import com.eyatrooz.watch_store.user.dto.auth.*;
 import com.eyatrooz.watch_store.user.entity.RefreshToken;
@@ -25,12 +26,13 @@ import java.util.Locale;
 @RequiredArgsConstructor
 public class AuthService {
 
-
-    private final TokenService tokenService;
-    private final EmailService emailService;
     private final UserRepository userRepository;
+
+    private final EmailService emailService;
+    private final EmailTemplates emailTemplates;
     private final RegisterCodeStore registerCodeStore;
 
+    private final TokenService tokenService;
     private final RefreshTokenRepository refreshTokenRepository;
 
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
@@ -44,7 +46,7 @@ public class AuthService {
             throw new ApiException(ErrorType.DUPLICATE_ACCOUNT, "An account with this email already exists");
 
         String code = registerCodeStore.newCode(email);
-        emailService.sendCode(email, code);
+        emailService.send(email, "Your verification code", emailTemplates.code(code));
 
         log.info("------ Register code made and sent to the email service ------");
     }
