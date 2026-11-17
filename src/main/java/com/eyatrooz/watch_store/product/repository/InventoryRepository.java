@@ -63,6 +63,7 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
     List<Inventory> listMostExpensiveProducts();
 
     // In-stock products whose name or brand contains the text and that match the gender, each with its product joined in
+
     @Query("""
             SELECT i FROM Inventory i JOIN FETCH i.product p
             WHERE i.quantity > 0 AND p.isHidden = FALSE
@@ -75,22 +76,21 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
     Page<Inventory> search(
             @Param("text") String text, @Param("gender") Gender gender, Pageable pageable);
 
-
     // Out-of-stock products (quantity is zero) that are not hidden, each with its product joined in
+
     @Query(value = """
             SELECT i FROM Inventory i JOIN FETCH i.product p
             WHERE i.quantity = 0
             AND p.isHidden = FALSE
             """)
     Page<Inventory> listOutOfStockProducts(Pageable pageable);
-
     // Hidden products, in or out of stock, each with its product joined in
+
     @Query(value = """
             SELECT i FROM Inventory i JOIN FETCH i.product p
             WHERE p.isHidden = TRUE
             """)
     Page<Inventory> listHiddenProducts(Pageable pageable);
-
     @Modifying
     @Query("""
             UPDATE Inventory i
@@ -125,5 +125,16 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
             """)
     // How many products are out of stock and not hidden: for the owner dashboard badges
     Long countOutOfStockProducts();
+
+    @Query("""
+            SELECT i FROM Inventory i JOIN FETCH i.product p
+            WHERE i.quantity > 0
+            AND p.isHidden = FALSE
+            AND p.soldCount > 0
+            ORDER BY p.soldCount DESC
+            LIMIT 6
+            """)
+        // The 6 best-selling in-stock products, each with its product joined in
+    List<Inventory> listBestSellingProducts();
 
 }

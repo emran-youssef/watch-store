@@ -65,4 +65,9 @@ public class ProductController {
         return ResponseEntity.ok(productService.search(searchText, page, size));
     }
 
+    @GetMapping("/best-sellers")
+    public ResponseEntity<List<ProductSummary>> bestSellers(){
+        return ResponseEntity.ok(productService.listBestSellingProducts());
+    }
+
 }

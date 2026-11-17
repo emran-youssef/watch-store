@@ -141,7 +141,7 @@
 				<artifactId>flyway-maven-plugin</artifactId>
 				<version>12.4.0</version>
 				<configuration>
-					<url>jdbc:mysql://localhost:3307/watch_store</url>
+					<url>jdbc:mysql://localhost:3306/watch_store</url>
 					<user>eyatrooz</user>
 					<password>0000</password>
 					<locations>

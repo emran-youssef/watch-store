@@ -133,4 +133,14 @@ public class ProductService {
         return brands;
     }
 
+    @Transactional(readOnly = true)
+    // The home page's best sellers: up to 6 in-stock products that sold the most
+    public List<ProductSummary> listBestSellingProducts(){
+        var inventories = inventoryRepository.listBestSellingProducts();
+
+        log.info("------ Best-selling products listed: count={} ------", inventories.size());
+
+        return productSummaryAssembler.toSummaries(inventories);
+    }
+
 }

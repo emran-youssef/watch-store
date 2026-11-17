@@ -64,8 +64,14 @@ public class Product {
 	@Column(name = "case_size", nullable = false, precision = 4, scale = 1)
 	private BigDecimal caseSize;
 
+	// Watches sold; goes up when an order is confirmed, never goes down
+	@Column(name = "sold_count", nullable = false)
+	private int soldCount;
+
 	private Product(
-            String name, String brand, BigDecimal price, Gender gender, Movement movement, String color, BigDecimal caseSize) {
+            String name, String brand,
+            BigDecimal price, Gender gender,
+            Movement movement, String color, BigDecimal caseSize) {
 		this.name = name;
 		this.brand = brand;
 		this.price = price;
@@ -76,7 +82,14 @@ public class Product {
 	}
 
 	public static Product create(
-            String name, String brand, BigDecimal price,Gender gender, Movement movement, String color, BigDecimal caseSize) {
+            String name, String brand,
+            BigDecimal price,Gender gender,
+            Movement movement, String color, BigDecimal caseSize) {
 		return new Product(name, brand, price, gender, movement, color, caseSize);
+	}
+
+	// Adds the sold quantity of a confirmed order
+	public void addSold(int quantity) {
+		this.soldCount += quantity;
 	}
 }

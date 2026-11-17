@@ -126,6 +126,11 @@ public class Order {
 	public void confirm() {
 		requireStatus(OrderStatus.PENDING, "This order can no longer be confirmed");
 		this.status = OrderStatus.CONFIRMED;
+
+		// Each watch in the order counts as sold
+		for (OrderItem item : items) {
+			item.getProduct().addSold(item.getQuantity());
+		}
 	}
 
 	// The owner sends the order out: only a CONFIRMED order
