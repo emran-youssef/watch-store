@@ -54,7 +54,7 @@ public class OwnerOrderEmailListener {
 
         for (String ownerEmail : ownerEmails) {
             // send the email to the owner
-            emailService.send(ownerEmail, title, html);
+            emailService.sendEmail(ownerEmail, title, html);
         }
     }
 

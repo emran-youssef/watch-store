@@ -46,7 +46,7 @@ public class AuthService {
             throw new ApiException(ErrorType.DUPLICATE_ACCOUNT, "An account with this email already exists");
 
         String code = registerCodeStore.newCode(email);
-        emailService.send(email, "Your verification code", emailTemplates.code(code));
+        emailService.sendEmail(email, "Your verification code", emailTemplates.code(code));
 
         log.info("------ Register code made and sent to the email service ------");
     }

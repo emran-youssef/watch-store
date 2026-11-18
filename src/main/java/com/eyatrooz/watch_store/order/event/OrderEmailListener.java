@@ -59,7 +59,7 @@ public class OrderEmailListener {
         String html = emailTemplates.order(
                 title, lines, number, orderLink(event), event.guest());
 
-        emailService.send(event.email(), title, html);
+            emailService.sendEmail(event.email(), title, html);
     }
 
 

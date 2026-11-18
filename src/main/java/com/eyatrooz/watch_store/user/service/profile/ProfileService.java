@@ -22,18 +22,22 @@ import org.springframework.web.multipart.MultipartFile;
 public class ProfileService {
 
     private final UserRepository userRepository;
-    private final ProfileRepository profileRepository;
     private final StorageService storageService;
+    private final ProfileRepository profileRepository;
+
 
     @Transactional
     public ProfileResponse create(Long userId, ProfileRequest request){
         if(profileRepository.existsById(userId))
-            throw new ApiException(ErrorType.PROFILE_ALREADY_EXISTS, "Your profile is already set up");
+            throw new ApiException(
+                    ErrorType.PROFILE_ALREADY_EXISTS, "Your profile is already set up");
 
         var user = userRepository.findById(userId)
-                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find your account!"));
+                .orElseThrow(()-> new ApiException(
+                        ErrorType.NOT_FOUND, "Couldn't find your account!"));
 
-        var profile = Profile.create(user, request.firstName().trim(), request.lastName().trim(), request.phone());
+        var profile = Profile.create(
+                user, request.firstName().trim(), request.lastName().trim(), request.phone());
         profileRepository.save(profile);
 
         log.info("------ Profile created: userId={} ------", userId);
@@ -44,7 +48,8 @@ public class ProfileService {
     @Transactional(readOnly = true)
     public ProfileResponse get(Long userId){
         var profile = profileRepository.findById(userId)
-                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Please complete your profile first"));
+                .orElseThrow(()-> new ApiException(
+                        ErrorType.NOT_FOUND, "Please complete your profile first"));
 
         log.info("------ Profile fetched: userId={} ------", userId);
 
@@ -54,7 +59,8 @@ public class ProfileService {
     @Transactional
     public ProfileResponse update(Long userId, UpdateProfileRequest request){
         var profile = profileRepository.findById(userId)
-                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Please complete your profile first"));
+                .orElseThrow(()-> new ApiException(
+                        ErrorType.NOT_FOUND, "Please complete your profile first"));
 
         if (request.firstName() != null) profile.setFirstName(request.firstName().trim());
         if (request.lastName() != null) profile.setLastName(request.lastName().trim());

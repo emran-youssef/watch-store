@@ -20,25 +20,30 @@ import org.springframework.web.multipart.MultipartFile;
 public class AdminProductImageService {
 
     private static final int MAX_IMAGES = 5;
+    private final StorageService storageService;
 
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
-    private final StorageService storageService;
+
 
     @Transactional
     public ProductImageResponse upload(Long productId, MultipartFile file){
         var product = productRepository.findAvailableProduct(productId)
-                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product"));
+                .orElseThrow(()-> new ApiException(
+                        ErrorType.NOT_FOUND, "Couldn't find this product"));
 
         ImageValidator.validate(file);
 
         if (productImageRepository.countByProduct_Id(productId) >= MAX_IMAGES)
-            throw new ApiException(ErrorType.VALIDATION_FAILED, "A product can have at most " + MAX_IMAGES + " images");
+            throw new ApiException(
+                    ErrorType.VALIDATION_FAILED,
+                    "A product can have at most " + MAX_IMAGES + " images");
 
         String imageUrl = storageService.upload("products/" + productId, file);
         var image = productImageRepository.save(ProductImage.create(product, imageUrl));
 
-        log.info("------ Product image added: productId={}, imageId={} ------", productId, image.getId());
+        log.info("------ Product image added: productId={}, imageId={} ------",
+                productId, image.getId());
 
         return ProductImageResponse.from(image);
     }
@@ -47,7 +52,8 @@ public class AdminProductImageService {
     @Transactional
     public void delete(Long productId, Long imageId){
         var image = productImageRepository.findByIdAndProduct_Id(imageId, productId)
-                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this image"));
+                .orElseThrow(()-> new ApiException(
+                        ErrorType.NOT_FOUND, "Couldn't find this image"));
 
         productImageRepository.delete(image);
         storageService.delete(image.getImageUrl());
