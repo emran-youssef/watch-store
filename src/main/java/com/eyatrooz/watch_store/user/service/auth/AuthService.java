@@ -1,8 +1,8 @@
 package com.eyatrooz.watch_store.user.service.auth;
 
+import com.eyatrooz.watch_store.common.email.EmailService;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.common.error.ErrorType;
-import com.eyatrooz.watch_store.common.email.EmailService;
 import com.eyatrooz.watch_store.common.email.EmailTemplates;
 import com.eyatrooz.watch_store.common.security.TokenService;
 import com.eyatrooz.watch_store.user.dto.auth.*;
@@ -18,6 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Locale;
 
@@ -30,6 +31,7 @@ public class AuthService {
 
     private final EmailService emailService;
     private final EmailTemplates emailTemplates;
+
     private final RegisterCodeStore registerCodeStore;
 
     private final TokenService tokenService;
@@ -37,15 +39,21 @@ public class AuthService {
 
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
+    private final SecureRandom random = new SecureRandom();
+
 
     // Sends a new register code to the email; also used by the resend button
     public void sendRegisterCode(RegisterCodeRequest request){
         String email = request.email().trim().toLowerCase(Locale.ROOT);
 
         if (userRepository.existsByEmail(email))
-            throw new ApiException(ErrorType.DUPLICATE_ACCOUNT, "An account with this email already exists");
+            throw new ApiException(
+                    ErrorType.DUPLICATE_ACCOUNT,
+                    "An account with this email already exists");
 
-        String code = registerCodeStore.newCode(email);
+        // A new 6-digit code, like 048291
+        String code = String.format("%06d", random.nextInt(1_000_000));
+        registerCodeStore.saveCode(email, code);
         emailService.sendEmail(email, "Your verification code", emailTemplates.code(code));
 
         log.info("------ Register code made and sent to the email service ------");

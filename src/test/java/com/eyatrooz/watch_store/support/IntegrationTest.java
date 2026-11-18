@@ -71,7 +71,9 @@ public abstract class IntegrationTest {
 
     // Makes a register code for the email, like the "send code" endpoint does; tests send no email
     protected String codeFor(String email) {
-        return registerCodeStore.newCode(email.trim().toLowerCase(Locale.ROOT));
+        String code = "123456";
+        registerCodeStore.saveCode(email.trim().toLowerCase(Locale.ROOT), code);
+        return code;
     }
 
     // Registers a customer through the API and returns the new user's id
