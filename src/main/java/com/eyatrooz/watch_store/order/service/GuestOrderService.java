@@ -123,7 +123,7 @@ public class GuestOrderService {
 
         log.info("------ Guest order fetched: id={} ------", orderId);
 
-        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), Map.of());
     }
 
     @Transactional
@@ -149,7 +149,7 @@ public class GuestOrderService {
 
         log.info("------ Order cancelled by guest: id={}, items={} ------", orderId, sorted.size());
 
-        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), Map.of());
     }
 
     @Transactional
@@ -165,6 +165,6 @@ public class GuestOrderService {
 
         log.info("------ Order confirmed by guest: id={} ------", orderId);
 
-        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), Map.of());
     }
 }

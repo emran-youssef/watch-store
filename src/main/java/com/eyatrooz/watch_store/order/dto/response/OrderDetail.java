@@ -1,5 +1,12 @@
 package com.eyatrooz.watch_store.order.dto.response;
 
+import com.eyatrooz.watch_store.order.entity.Order;
+import com.eyatrooz.watch_store.order.entity.OrderItem;
+import com.eyatrooz.watch_store.order.enums.CancelledBy;
+import com.eyatrooz.watch_store.order.enums.OrderStatus;
+import com.eyatrooz.watch_store.order.enums.PaymentMethod;
+import com.eyatrooz.watch_store.user.entity.Profile;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Comparator;
@@ -7,29 +14,32 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import com.eyatrooz.watch_store.order.entity.Order;
-import com.eyatrooz.watch_store.order.entity.OrderItem;
-import com.eyatrooz.watch_store.order.enums.CancelledBy;
-import com.eyatrooz.watch_store.order.enums.OrderStatus;
-import com.eyatrooz.watch_store.order.enums.PaymentMethod;
-
-// Used as the answer when a customer or guest opens one order
+// Used as the answer when the owner, a customer or a guest opens one order
 public record OrderDetail(
-        UUID id, OrderStatus status, PaymentMethod paymentMethod, Instant createdAt,
+        UUID id, Long userId, String firstName, String lastName, String email,
+        OrderStatus status, PaymentMethod paymentMethod, Instant createdAt,
         List<OrderItemView> items, DeliveryAddress deliveryAddress, String phone,
         CancelledBy cancelledBy, BigDecimal total
 ) {
 
-    // The whole order, with its items sorted by id
-    public static OrderDetail from(Order order, Map<Long, String> thumbnails) {
-       var items = order.getItems().stream()
-               .sorted(Comparator.comparing(orderItem -> orderItem.getId()))
-               .map(item -> OrderItemView.from(item, thumbnails.get(item.getProduct().getId())))
-               .toList();
+    // The whole order, with its items sorted by id. userId is null for a guest order.
+    public static OrderDetail from(Order order, Map<Long, String> thumbnails, Map<Long, Profile> profiles) {
+        Profile profile = order.getUser() == null ? null : profiles.get(order.getUser().getId());
+        String firstName = profile != null ? profile.getFirstName() : order.getGuestFullName();
+        String lastName = profile != null ? profile.getLastName() : null;
+        String email = order.contactEmail();
+        Long userId = order.getUser() == null ? null : order.getUser().getId();
+        var items = order.getItems().stream()
+                .sorted(Comparator.comparing(OrderItem::getId))
+                .map(item -> OrderItemView.from(item, thumbnails.get(item.getProduct().getId())))
+                .toList();
 
         return new OrderDetail(
-                order.getId(), order.getStatus(), order.getPaymentMethod(), order.getCreatedAt(),
+                order.getId(), userId, firstName, lastName, email,
+                order.getStatus(), order.getPaymentMethod(), order.getCreatedAt(),
                 items, DeliveryAddress.from(order), order.getPhone(),
                 order.getCancelledBy(), order.getTotal());
     }
 }
+
+

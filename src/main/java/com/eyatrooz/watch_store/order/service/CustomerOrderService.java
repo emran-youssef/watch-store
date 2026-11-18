@@ -22,6 +22,7 @@ import com.eyatrooz.watch_store.order.repository.OrderRepository;
 import com.eyatrooz.watch_store.product.helpers.PageRequests;
 import com.eyatrooz.watch_store.product.repository.InventoryRepository;
 import com.eyatrooz.watch_store.user.repository.AddressRepository;
+import com.eyatrooz.watch_store.user.entity.Profile;
 import com.eyatrooz.watch_store.user.repository.ProfileRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,12 +36,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class CustomerOrderService {
+
     private final IdempotencyKeyRepository idempotencyKeyRepository;
 
     private final CartRepository cartRepository;
@@ -139,7 +142,7 @@ public class CustomerOrderService {
 
         log.info("------ Order fetched: id={}, userId={} ------", orderId, userId);
 
-        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profileOf(userId));
     }
 
     // The customer's own orders, newest first, one page at a time
@@ -177,7 +180,7 @@ public class CustomerOrderService {
         log.info("------ Order cancelled by customer: id={}, userId={}, items={} ------",
                 orderId, userId, sorted.size());
 
-        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profileOf(userId));
     }
 
     @Transactional
@@ -196,6 +199,13 @@ public class CustomerOrderService {
 
         log.info("------ Order confirmed by customer: id={}, userId={} ------", orderId, userId);
 
-        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)));
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profileOf(userId));
+    }
+
+    // The customer's profile as a map for OrderDetail; empty if they have no profile
+    private Map<Long, Profile> profileOf(Long userId){
+        return profileRepository.findById(userId)
+                .map(profile -> Map.of(userId, profile))
+                .orElse(Map.of());
     }
 }

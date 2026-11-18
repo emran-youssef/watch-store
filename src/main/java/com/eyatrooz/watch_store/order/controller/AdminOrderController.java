@@ -3,7 +3,7 @@ package com.eyatrooz.watch_store.order.controller;
 import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.order.dto.request.ChangeOrderStatusRequest;
 import com.eyatrooz.watch_store.order.dto.response.AdminOrderCounts;
-import com.eyatrooz.watch_store.order.dto.response.AdminOrderDetail;
+import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.AdminOrderSummary;
 import com.eyatrooz.watch_store.order.enums.OrderStatus;
 import com.eyatrooz.watch_store.order.service.AdminOrderService;
@@ -47,17 +47,17 @@ public class AdminOrderController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<AdminOrderDetail> get(@PathVariable UUID id){
+    public ResponseEntity<OrderDetail> get(@PathVariable UUID id){
         return ResponseEntity.ok(adminOrderService.getOrder(id));
     }
 
     @PostMapping("/{id}/cancel")
-    public ResponseEntity<AdminOrderDetail> cancel(@PathVariable UUID id){
+    public ResponseEntity<OrderDetail> cancel(@PathVariable UUID id){
         return ResponseEntity.ok(adminOrderService.cancelOrder(id));
     }
 
     @PostMapping("/{id}/status")
-    public ResponseEntity<AdminOrderDetail> changeStatus(
+    public ResponseEntity<OrderDetail> changeStatus(
             @PathVariable UUID id, @Valid @RequestBody ChangeOrderStatusRequest request){
         return ResponseEntity.ok(adminOrderService.changeStatus(id, request));
     }

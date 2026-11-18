@@ -5,7 +5,7 @@ import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.order.dto.request.ChangeOrderStatusRequest;
 import com.eyatrooz.watch_store.order.dto.response.AdminOrderCounts;
-import com.eyatrooz.watch_store.order.dto.response.AdminOrderDetail;
+import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.AdminOrderSummary;
 import com.eyatrooz.watch_store.order.entity.Order;
 import com.eyatrooz.watch_store.order.entity.OrderItem;
@@ -95,7 +95,7 @@ public class AdminOrderService {
 
     @Transactional(readOnly = true)
     // One order the owner may see
-    public AdminOrderDetail getOrder(UUID orderId){
+    public OrderDetail getOrder(UUID orderId){
         var order = orderRepository.findById(orderId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
 
@@ -105,13 +105,13 @@ public class AdminOrderService {
 
         log.info("------ Order fetched by owner: id={} ------", orderId);
 
-        return AdminOrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profilesOf(List.of(order)));
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profilesOf(List.of(order)));
     }
 
 
     @Transactional
     // The owner cancels an order; only a CONFIRMED order can be cancelled, and the stock of every item is given back
-    public AdminOrderDetail cancelOrder(UUID orderId){
+    public OrderDetail cancelOrder(UUID orderId){
         var order = orderRepository.findById(orderId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
 
@@ -134,13 +134,13 @@ public class AdminOrderService {
 
         log.info("------ Order cancelled by owner: id={}, items={} ------", orderId, sorted.size());
 
-        return AdminOrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profilesOf(List.of(order)));
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profilesOf(List.of(order)));
     }
 
 
     @Transactional
     // The owner moves an order forward: out for delivery, then delivered
-    public AdminOrderDetail changeStatus(UUID orderId, ChangeOrderStatusRequest request){
+    public OrderDetail changeStatus(UUID orderId, ChangeOrderStatusRequest request){
         var order = orderRepository.findById(orderId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
 
@@ -163,7 +163,7 @@ public class AdminOrderService {
 
         log.info("------ Order status changed by owner: id={}, status={} ------", orderId, status);
 
-        return AdminOrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profilesOf(List.of(order)));
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profilesOf(List.of(order)));
     }
 
     @Transactional(readOnly = true)
