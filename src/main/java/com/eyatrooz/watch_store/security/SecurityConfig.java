@@ -1,7 +1,8 @@
-package com.eyatrooz.watch_store.common.security;
+package com.eyatrooz.watch_store.security;
 
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.response.ErrorResponse;
+import com.eyatrooz.watch_store.security.jwt.TokenService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

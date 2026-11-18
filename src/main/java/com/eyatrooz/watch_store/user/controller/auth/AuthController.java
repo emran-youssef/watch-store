@@ -1,9 +1,9 @@
 package com.eyatrooz.watch_store.user.controller.auth;
 
-import com.eyatrooz.watch_store.common.ratelimit.ClientIp;
-import com.eyatrooz.watch_store.common.ratelimit.RateLimitProperties;
-import com.eyatrooz.watch_store.common.ratelimit.RateLimiter;
-import com.eyatrooz.watch_store.common.security.TokenService;
+import com.eyatrooz.watch_store.security.ratelimit.ClientIp;
+import com.eyatrooz.watch_store.security.ratelimit.RateLimitProperties;
+import com.eyatrooz.watch_store.security.ratelimit.RateLimiter;
+import com.eyatrooz.watch_store.security.jwt.TokenService;
 import com.eyatrooz.watch_store.user.dto.auth.*;
 import com.eyatrooz.watch_store.user.service.auth.AuthService;
 import jakarta.servlet.http.HttpServletRequest;

@@ -1,4 +1,4 @@
-package com.eyatrooz.watch_store.common.security;
+package com.eyatrooz.watch_store.security.jwt;
 
 import com.eyatrooz.watch_store.user.dto.auth.AuthSession;
 import com.eyatrooz.watch_store.user.dto.auth.UserSummary;

@@ -1,8 +1,8 @@
 package com.eyatrooz.watch_store.order.controller;
 
-import com.eyatrooz.watch_store.common.ratelimit.ClientIp;
-import com.eyatrooz.watch_store.common.ratelimit.RateLimitProperties;
-import com.eyatrooz.watch_store.common.ratelimit.RateLimiter;
+import com.eyatrooz.watch_store.security.ratelimit.ClientIp;
+import com.eyatrooz.watch_store.security.ratelimit.RateLimitProperties;
+import com.eyatrooz.watch_store.security.ratelimit.RateLimiter;
 import com.eyatrooz.watch_store.order.dto.request.GuestPlaceOrderRequest;
 import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.PlacedOrder;

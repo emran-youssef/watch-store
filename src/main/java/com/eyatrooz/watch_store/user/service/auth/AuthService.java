@@ -4,7 +4,7 @@ import com.eyatrooz.watch_store.common.email.EmailService;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.email.EmailTemplates;
-import com.eyatrooz.watch_store.common.security.TokenService;
+import com.eyatrooz.watch_store.security.jwt.TokenService;
 import com.eyatrooz.watch_store.user.dto.auth.*;
 import com.eyatrooz.watch_store.user.entity.RefreshToken;
 import com.eyatrooz.watch_store.user.entity.User;

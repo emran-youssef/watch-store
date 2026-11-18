@@ -1,4 +1,4 @@
-package com.eyatrooz.watch_store.common.ratelimit;
+package com.eyatrooz.watch_store.security.ratelimit;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

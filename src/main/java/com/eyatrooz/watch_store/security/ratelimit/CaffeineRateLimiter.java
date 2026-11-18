@@ -1,4 +1,4 @@
-package com.eyatrooz.watch_store.common.ratelimit;
+package com.eyatrooz.watch_store.security.ratelimit;
 
 import com.eyatrooz.watch_store.common.error.exception.TooManyRequestsException;
 import com.github.benmanes.caffeine.cache.Cache;

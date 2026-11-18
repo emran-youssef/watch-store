@@ -1,6 +1,6 @@
 package com.eyatrooz.watch_store.support;
 
-import com.eyatrooz.watch_store.common.security.TokenService;
+import com.eyatrooz.watch_store.security.jwt.TokenService;
 import com.eyatrooz.watch_store.user.dto.auth.UserSummary;
 import com.eyatrooz.watch_store.user.enums.Role;
 import com.eyatrooz.watch_store.user.service.auth.RegisterCodeStore;

@@ -1,4 +1,4 @@
-package com.eyatrooz.watch_store.common.security;
+package com.eyatrooz.watch_store.security.jwt;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import lombok.RequiredArgsConstructor;

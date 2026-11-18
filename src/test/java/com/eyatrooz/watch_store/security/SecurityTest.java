@@ -1,5 +1,6 @@
-package com.eyatrooz.watch_store.common.security;
+package com.eyatrooz.watch_store.security;
 
+import com.eyatrooz.watch_store.security.jwt.TokenService;
 import com.eyatrooz.watch_store.support.IntegrationTest;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import jakarta.servlet.http.Cookie;
