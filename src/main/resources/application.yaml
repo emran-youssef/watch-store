@@ -88,6 +88,10 @@ app:
     register-code:
       requests: 3
       window: 1h
+    # Counted per IP
+    recommendation:
+      requests: 3
+      window: 1h
 
 management:
   # Health doesn't check Gmail, so the app isn't DOWN when email is down

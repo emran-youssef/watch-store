@@ -51,6 +51,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/register/code", "/api/auth/login", "/api/auth/logout", "/api/auth/refresh").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
                         .requestMatchers("/api/guest/orders/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/recommendations").permitAll()
                         .requestMatchers("/api/health").permitAll()
                         // Spring's error page, so errors keep their real status instead of 401
                         .requestMatchers("/error").permitAll()

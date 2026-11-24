@@ -57,4 +57,12 @@ public class EmailTemplates {
         context.setVariable("link", link);
         return templateEngine.process("email/owner-order", context);
     }
+
+    // Fills templates/email/recommendation.html for the owners
+    public String recommendation(String title, String text){
+        var context = new Context();
+        context.setVariable("title", title);
+        context.setVariable("text", text);
+        return templateEngine.process("email/recommendation", context);
+    }
 }

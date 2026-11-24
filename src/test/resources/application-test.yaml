@@ -46,3 +46,5 @@ app:
       requests: 1000
     register-code:
       requests: 1000
+    recommendation:
+      requests: 1000
