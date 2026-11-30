@@ -220,16 +220,16 @@ class ProductControllerTest extends IntegrationTest {
 
     @Test
     void listByMovement_returnsOnlyThatMovement() throws Exception {
-        createProductWithMovement("Seamaster", "MECHANICAL", 5);
+        createProductWithMovement("Seamaster", "AUTOMATIC", 5);
         createProductWithMovement("F-91W", "QUARTZ", 5);
-        createProductWithMovement("Speedmaster", "MECHANICAL", 0);
+        createProductWithMovement("Speedmaster", "AUTOMATIC", 0);
 
         // The out-of-stock Speedmaster is left out
-        mockMvc.perform(get("/api/products").param("movement", "MECHANICAL"))
+        mockMvc.perform(get("/api/products").param("movement", "AUTOMATIC"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.content[0].name").value("Seamaster"))
-                .andExpect(jsonPath("$.content[0].movement").value("MECHANICAL"))
+                .andExpect(jsonPath("$.content[0].movement").value("AUTOMATIC"))
                 .andExpect(jsonPath("$.totalElements").value(1));
     }
 

@@ -32,7 +32,8 @@ public class StorageConfig {
                 .endpointOverride(URI.create(endpoint))
                 // MinIO ignores the region and R2 treats us-east-1 as "auto", but the SDK requires one
                 .region(Region.US_EAST_1)
-                .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(accessKey, secretKey)))
+                .credentialsProvider(
+                        StaticCredentialsProvider.create(AwsBasicCredentials.create(accessKey, secretKey)))
                 // bucket in the path (http://host/bucket/key): MinIO needs it, R2 supports it
                 .forcePathStyle(true)
                 .build();

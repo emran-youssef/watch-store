@@ -7,8 +7,9 @@ import com.eyatrooz.watch_store.product.enums.Movement;
 import java.math.BigDecimal;
 
 public record ProductSummary(
-        Long id, String name, String brand, BigDecimal price, Gender gender, Movement movement, String color, BigDecimal caseSize,
-        int availableQuantity, String thumbnailUrl) {
+        Long id, String name, String brand,
+        BigDecimal price, Gender gender,
+        Movement movement, String color, BigDecimal caseSize, int availableQuantity, String thumbnailUrl) {
 
     // Without a thumbnail (null), e.g. a product that has no images
     public static ProductSummary from(Product product, int availableQuantity){
