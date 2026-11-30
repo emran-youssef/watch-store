@@ -58,6 +58,57 @@ class AdminProductControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.availableQuantity").value(5));
     }
 
+    // ---------- details ----------
+
+    @Test
+    void create_withDetails_returnsThemByGet() throws Exception {
+        String response = createProductRequest("""
+                { "name": "Seamaster 300", "brand": "Omega", "price": "249.00", "gender": "MALE", "movement": "QUARTZ",
+                  "color": "Black", "caseSize": "40.0", "details": "Steel case", "initialQuantity": 5 }
+                """)
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        mockMvc.perform(get("/api/products/{id}", idFrom(response)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.details").value("Steel case"));
+    }
+
+    @Test
+    void update_savesDetailsTrimmed_andBlankClearsThem() throws Exception {
+        Long productId = createProduct("Seamaster 300", "Omega", 5);
+        expectDetailsNull(productId);
+
+        updateProduct(productId, productJsonWithDetails("  Steel case  ")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/products/{id}", productId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.details").value("Steel case"));
+
+        updateProduct(productId, productJsonWithDetails("   ")).andExpect(status().isOk());
+        expectDetailsNull(productId);
+    }
+
+    @Test
+    void update_detailsOver1000Characters_returns400() throws Exception {
+        Long productId = createProduct("Seamaster 300", "Omega", 5);
+
+        updateProduct(productId, productJsonWithDetails("a".repeat(1001)))
+                .andExpect(status().isBadRequest());
+    }
+
+    private void expectDetailsNull(Long productId) throws Exception {
+        mockMvc.perform(get("/api/products/{id}", productId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.details", nullValue()));
+    }
+
+    private static String productJsonWithDetails(String details){
+        return """
+                { "name": "Seamaster 300", "brand": "Omega", "price": "249.00", "gender": "MALE", "movement": "QUARTZ",
+                  "color": "Black", "caseSize": "40.0", "details": "%s" }
+                """.formatted(details);
+    }
+
     // ---------- delete ----------
 
     @Test

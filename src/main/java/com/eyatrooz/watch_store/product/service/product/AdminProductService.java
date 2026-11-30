@@ -42,7 +42,8 @@ public class AdminProductService {
                 request.gender(),
                 request.movement(),
                 request.color().trim(),
-                request.caseSize()
+                request.caseSize(),
+                trimToNull(request.details())
         );
 
         var savedProduct = productRepository.save(product);
@@ -67,6 +68,7 @@ public class AdminProductService {
         product.setMovement(request.movement());
         product.setColor(request.color().trim());
         product.setCaseSize(request.caseSize());
+        product.setDetails(trimToNull(request.details()));
 
         log.info("------ Product updated: id={} ------", productId);
 
@@ -132,6 +134,11 @@ public class AdminProductService {
 
         return new AdminProductCounts(hidden, inStock, outOfStock);
 
+    }
+
+    // Missing or blank text is stored as null
+    private static String trimToNull(String text){
+        return (text == null || text.isBlank()) ? null : text.trim();
     }
 
 }

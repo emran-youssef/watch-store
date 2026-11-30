@@ -38,6 +38,10 @@ public record UpdateProductRequest(
         @NotNull(message = "Please enter the case size")
         @DecimalMin(value = "0.1", message = "Case size must be greater than 0")
         @Digits(integer = 3, fraction = 1, message = "Case size can have at most 3 digits and 1 decimal")
-        BigDecimal caseSize
+        BigDecimal caseSize,
+
+        // Optional: missing or blank clears it
+        @Size(max = 1000, message = "Details must be at most 1000 characters")
+        String details
 ) {
 }

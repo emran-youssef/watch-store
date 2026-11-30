@@ -41,6 +41,10 @@ public record CreateProductRequest(
         @Digits(integer = 3, fraction = 1, message = "Case size can have at most 3 digits and 1 decimal")
         BigDecimal caseSize,
 
+        // Optional
+        @Size(max = 1000, message = "Details must be at most 1000 characters")
+        String details,
+
         @NotNull(message = "Please enter the quantity in stock")
         @Min(value = 0, message = "Quantity can't be negative")
         Integer initialQuantity
