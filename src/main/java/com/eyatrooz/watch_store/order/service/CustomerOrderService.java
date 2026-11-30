@@ -70,7 +70,7 @@ public class CustomerOrderService {
             var existingOrder = savedOrder.get();
             return PlacedOrder.from(
                     existingOrder, cancelWindowSeconds,
-                    orderThumbnailHelper.thumbnailsOf(List.of(existingOrder)));
+                    orderThumbnailHelper.thumbnailsOf(List.of(existingOrder)), profileOf(userId));
         }
 
         var profile = profileRepository.findById(userId)
@@ -131,7 +131,7 @@ public class CustomerOrderService {
 
         return PlacedOrder.from(order,
                 cancelWindowSeconds,
-                orderThumbnailHelper.thumbnailsOf(List.of(order)));
+                orderThumbnailHelper.thumbnailsOf(List.of(order)), profileOf(userId));
     }
 
     // One of the customer's own orders

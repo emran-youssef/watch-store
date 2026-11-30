@@ -62,7 +62,7 @@ public class GuestOrderService {
             return PlacedOrder.from(
                     existingOrder,
                     cancelWindowSeconds,
-                    orderThumbnailHelper.thumbnailsOf(List.of(existingOrder)));
+                    orderThumbnailHelper.thumbnailsOf(List.of(existingOrder)), Map.of());
         }
 
         // The products come from the guest's browser, so each one is looked up here
@@ -112,7 +112,8 @@ public class GuestOrderService {
         log.info("------ Guest order placed: id={}, items={}, total={} ------",
                 order.getId(), requestedProducts.size(), total);
 
-        return PlacedOrder.from(order, cancelWindowSeconds, orderThumbnailHelper.thumbnailsOf(List.of(order)));
+        return PlacedOrder.from(
+                order, cancelWindowSeconds, orderThumbnailHelper.thumbnailsOf(List.of(order)), Map.of());
     }
 
     // A guest's order by its id
