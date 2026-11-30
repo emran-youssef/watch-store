@@ -1,4 +1,4 @@
-package com.eyatrooz.watch_store.common.recommendation.service;
+package com.eyatrooz.watch_store.common.email.EmailRecommendation.service;
 
 import com.eyatrooz.watch_store.common.email.EmailService;
 import com.eyatrooz.watch_store.common.email.EmailTemplates;
@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class RecommendationService {
+public class EmailRecommendationService {
 
     private static final String TITLE = "New recommendation";
 
