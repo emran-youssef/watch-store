@@ -143,4 +143,14 @@ public class ProductService {
         return productSummaryAssembler.toSummaries(inventories);
     }
 
+    @Transactional(readOnly = true)
+    public List<ProductSummary> listSignatureProducts(){
+        var inventories = inventoryRepository.listSignatureProducts();
+
+        log.info("------ Signature products listed: count={} ------", inventories.size());
+
+        return productSummaryAssembler.toSummaries(inventories);
+
+    }
+
 }

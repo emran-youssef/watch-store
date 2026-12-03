@@ -1,10 +1,7 @@
 package com.eyatrooz.watch_store.product.controller.product;
 
 import com.eyatrooz.watch_store.common.dto.PageResponse;
-import com.eyatrooz.watch_store.product.dto.product.AdminProductCounts;
-import com.eyatrooz.watch_store.product.dto.product.CreateProductRequest;
-import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
-import com.eyatrooz.watch_store.product.dto.product.UpdateProductRequest;
+import com.eyatrooz.watch_store.product.dto.product.*;
 import com.eyatrooz.watch_store.product.service.product.AdminProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -52,7 +49,8 @@ public class AdminProductController {
     public ResponseEntity<ProductSummary> create(
             @Valid @RequestBody CreateProductRequest request)
     {
-        return ResponseEntity.status(HttpStatus.CREATED).body(adminProductService.create(request));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(adminProductService.create(request));
     }
 
     @PutMapping("/{id}")
@@ -73,4 +71,15 @@ public class AdminProductController {
     public ResponseEntity<ProductSummary> restore(@PathVariable Long id){
         return ResponseEntity.ok(adminProductService.restoreProduct(id));
     }
+
+    @PutMapping("/{id}/mark-signature")
+    public ResponseEntity<SignatureResponse> markSignature(@PathVariable Long id){
+        return ResponseEntity.ok(adminProductService.markSignature(id));
+    }
+
+    @PutMapping("/{id}/unmark-signature")
+    public ResponseEntity<SignatureResponse> unmarkSignature(@PathVariable Long id){
+        return ResponseEntity.ok(adminProductService.unmarkSignature(id));
+    }
 }
+

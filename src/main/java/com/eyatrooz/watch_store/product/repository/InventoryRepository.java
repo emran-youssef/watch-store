@@ -137,4 +137,15 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
         // The 6 best-selling in-stock products, each with its product joined in
     List<Inventory> listBestSellingProducts();
 
+    // Signature pieces the owner picked, hidden products are skipped
+    @Query("""
+          SELECT i FROM Inventory i JOIN FETCH i.product p
+            WHERE i.quantity > 0
+            AND p.isHidden = FALSE
+            AND p.signature = TRUE
+            ORDER BY p.id DESC
+        
+            """)
+    List<Inventory> listSignatureProducts();
+
 }

@@ -73,10 +73,14 @@ public class Product {
 	@Column(name = "sold_count", nullable = false)
 	private int soldCount;
 
+    @Column(name = "signature", nullable = false)
+    private boolean signature = false;
+
 	private Product(
             String name, String brand,
             BigDecimal price, Gender gender,
-            Movement movement, String color, BigDecimal caseSize, String details) {
+            Movement movement, String color, BigDecimal caseSize, String details)
+    {
 		this.name = name;
 		this.brand = brand;
 		this.price = price;
@@ -98,4 +102,13 @@ public class Product {
 	public void addSold(int quantity) {
 		this.soldCount += quantity;
 	}
+
+    public void makeSignature(){
+        this.signature = true;
+    }
+
+    public void removeSignature(){
+        this.signature = false;
+    }
+
 }

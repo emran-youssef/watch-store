@@ -3,10 +3,7 @@ package com.eyatrooz.watch_store.product.service.product;
 import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
-import com.eyatrooz.watch_store.product.dto.product.AdminProductCounts;
-import com.eyatrooz.watch_store.product.dto.product.CreateProductRequest;
-import com.eyatrooz.watch_store.product.dto.product.ProductSummary;
-import com.eyatrooz.watch_store.product.dto.product.UpdateProductRequest;
+import com.eyatrooz.watch_store.product.dto.product.*;
 import com.eyatrooz.watch_store.product.entity.Inventory;
 import com.eyatrooz.watch_store.product.entity.Product;
 import com.eyatrooz.watch_store.product.helpers.PageRequests;
@@ -101,6 +98,9 @@ public class AdminProductService {
         var product = productRepository.findAvailableProduct(productId)
                 .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product"));
 
+        if(product.isSignature())
+            product.removeSignature();
+
         product.setHidden(true);
 
         log.info("------ Product hidden: id={} ------", productId);
@@ -133,6 +133,32 @@ public class AdminProductService {
                 inStock, outOfStock, hidden);
 
         return new AdminProductCounts(hidden, inStock, outOfStock);
+
+    }
+
+    @Transactional
+    public SignatureResponse markSignature(Long productId){
+
+        var product = productRepository.findAvailableProduct(productId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product !"));
+
+        product.makeSignature();
+        log.info("------ Product marked as signature: id={} ------", productId);
+
+        return new SignatureResponse(product.getId(), product.isSignature());
+
+    }
+
+    @Transactional
+    public SignatureResponse unmarkSignature(Long productId){
+
+        var product = productRepository.findAvailableProduct(productId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this product !"));
+
+        product.removeSignature();
+        log.info("------ Product unmarked as signature: id={} ------", productId);
+
+        return new SignatureResponse(product.getId(), product.isSignature());
 
     }
 

@@ -70,4 +70,9 @@ public class ProductController {
         return ResponseEntity.ok(productService.listBestSellingProducts());
     }
 
+    @GetMapping("/signature")
+    public ResponseEntity<List<ProductSummary>> listSignature(){
+        return ResponseEntity.ok(productService.listSignatureProducts());
+    }
+
 }
