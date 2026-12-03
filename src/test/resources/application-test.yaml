@@ -15,6 +15,10 @@ app:
   # Order links in emails point here
   frontend-url: http://localhost:3000
 
+
+  order:
+    auto-confirm-seconds: 3600
+
   # Tests never send real email
   email:
     enabled: false
