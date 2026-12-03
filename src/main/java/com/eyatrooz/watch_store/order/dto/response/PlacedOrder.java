@@ -26,7 +26,8 @@ public record PlacedOrder(
     // serverTime is the server's clock now, so the frontend can fix a wrong clock on the customer's device
     public static PlacedOrder from(
             Order order, int cancelWindowSeconds,
-            Map<Long, String> thumbnails, Map<Long, Profile> profiles) {
+            Map<Long, String> thumbnails, Map<Long, Profile> profiles)
+    {
         Profile profile = order.getUser() == null ? null : profiles.get(order.getUser().getId());
         String firstName = profile != null ? profile.getFirstName() : order.getGuestFullName();
         String lastName = profile != null ? profile.getLastName() : null;
