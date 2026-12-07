@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 public record ProductSummary(
         Long id, String name, String brand,
         BigDecimal price, Gender gender, Movement movement,
-        String color, BigDecimal caseSize, int availableQuantity, String thumbnailUrl) {
+        String color, BigDecimal caseSize, int availableQuantity, String thumbnailUrl, boolean signature) {
 
     // Without a thumbnail (null), e.g. a product that has no images
     public static ProductSummary from(Product product, int availableQuantity){
@@ -19,6 +19,7 @@ public record ProductSummary(
     public static ProductSummary from(Product product, int availableQuantity, String thumbnailUrl){
         return new ProductSummary(
                 product.getId(), product.getName(), product.getBrand(), product.getPrice(),product.getGender(),
-                product.getMovement(), product.getColor(), product.getCaseSize(), availableQuantity, thumbnailUrl);
+                product.getMovement(), product.getColor(), product.getCaseSize(), availableQuantity, thumbnailUrl,
+                product.isSignature());
     }
 }
