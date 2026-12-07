@@ -81,5 +81,13 @@ public class AdminProductController {
     public ResponseEntity<SignatureResponse> unmarkSignature(@PathVariable Long id){
         return ResponseEntity.ok(adminProductService.unmarkSignature(id));
     }
+
+    @GetMapping("/signature")
+    public ResponseEntity<PageResponse<ProductSummary>> listSignature(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size)
+    {
+        return ResponseEntity.ok(adminProductService.listSignatureProducts(page, size));
+    }
 }
 

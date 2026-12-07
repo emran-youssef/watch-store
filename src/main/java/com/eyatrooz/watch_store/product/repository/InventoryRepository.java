@@ -148,4 +148,12 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
             """)
     List<Inventory> listSignatureProducts();
 
+    @Query("""
+            SELECT i FROM Inventory i JOIN FETCH i.product p
+            WHERE p.signature = TRUE
+            AND p.isHidden = FALSE
+            """)
+    // Owner list of signature pieces, in or out of stock, hidden products are skipped
+    Page<Inventory> listAllSignatureProducts(Pageable pageable);
+
 }

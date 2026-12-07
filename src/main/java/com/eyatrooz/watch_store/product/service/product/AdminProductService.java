@@ -167,4 +167,14 @@ public class AdminProductService {
         return (text == null || text.isBlank()) ? null : text.trim();
     }
 
+    @Transactional(readOnly = true)
+    public PageResponse<ProductSummary> listSignatureProducts(int page, int size){
+        var inventories = inventoryRepository.listAllSignatureProducts(PageRequests.of(page, size, NEWEST_FIRST));
+
+        log.info("------ Owner signature products listed: page={}, size={}, count={} ------",
+                page, size, inventories.getNumberOfElements());
+
+        return productSummaryAssembler.toSummaries(inventories);
+    }
+
 }
