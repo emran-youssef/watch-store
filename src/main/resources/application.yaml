@@ -37,7 +37,7 @@ app:
   # Turned off in tests so no real email is sent
   email:
     enabled: true
-    # Gmail only allows sending from your own address
+    # Resend's test sender only delivers to your own email
     from: ${EMAIL_FROM:onboarding@resend.dev}
     api-key: ${RESEND_API_KEY:}
   # Login tokens: signed with the secret from .env
