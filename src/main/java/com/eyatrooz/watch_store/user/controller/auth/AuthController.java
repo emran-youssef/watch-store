@@ -1,5 +1,6 @@
 package com.eyatrooz.watch_store.user.controller.auth;
 
+import com.eyatrooz.watch_store.security.CurrentUserId;
 import com.eyatrooz.watch_store.security.ratelimit.ClientIp;
 import com.eyatrooz.watch_store.security.ratelimit.RateLimitProperties;
 import com.eyatrooz.watch_store.security.ratelimit.RateLimiter;
@@ -99,9 +100,7 @@ public class AuthController {
     }
 
     @PutMapping("/password")
-    public ResponseEntity<Void> changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChangePasswordRequest request){
-        // The token's subject is the logged-in user's id (set in TokenService.createToken)
-        Long userId = Long.valueOf(jwt.getSubject());
+    public ResponseEntity<Void> changePassword(@CurrentUserId Long userId, @Valid @RequestBody ChangePasswordRequest request){
         rateLimiter.check("change-password:" + userId, limits.changePassword());
         var refreshCookie = authService.changePassword(userId, request);
 
