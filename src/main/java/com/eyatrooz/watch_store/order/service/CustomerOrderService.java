@@ -12,15 +12,14 @@ import com.eyatrooz.watch_store.order.dto.response.OrderSummary;
 import com.eyatrooz.watch_store.order.dto.response.PlacedOrder;
 import com.eyatrooz.watch_store.order.dto.request.PlaceOrderRequest;
 import com.eyatrooz.watch_store.order.entity.Order;
-import com.eyatrooz.watch_store.order.entity.OrderItem;
 import com.eyatrooz.watch_store.order.enums.OrderStatus;
 import com.eyatrooz.watch_store.order.event.OrderEmailEvent;
 import com.eyatrooz.watch_store.order.helpers.OrderPlacementHelper;
+import com.eyatrooz.watch_store.order.helpers.OrderStockHelper;
 import com.eyatrooz.watch_store.order.helpers.OrderThumbnailHelper;
 import com.eyatrooz.watch_store.order.helpers.RequestedProduct;
 import com.eyatrooz.watch_store.order.repository.OrderRepository;
 import com.eyatrooz.watch_store.product.helpers.PageRequests;
-import com.eyatrooz.watch_store.product.repository.InventoryRepository;
 import com.eyatrooz.watch_store.user.repository.AddressRepository;
 import com.eyatrooz.watch_store.user.entity.Profile;
 import com.eyatrooz.watch_store.user.repository.ProfileRepository;
@@ -34,7 +33,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -51,9 +49,9 @@ public class CustomerOrderService {
     private final ProfileRepository profileRepository;
     private final AddressRepository addressRepository;
     private final CartItemRepository cartItemRepository;
-    private final InventoryRepository inventoryRepository;
     private final OrderThumbnailHelper orderThumbnailHelper;
     private final OrderPlacementHelper orderPlacementHelper;
+    private final OrderStockHelper orderStockHelper;
 
     private final ApplicationEventPublisher eventPublisher;
 
@@ -91,7 +89,7 @@ public class CustomerOrderService {
 
         var address = orderPlacementHelper.getDeliveryAddress(user, userId, request);
 
-        orderPlacementHelper.decreaseStock(requestedProducts);
+        orderStockHelper.decreaseStock(requestedProducts);
 
         var total = orderPlacementHelper.total(requestedProducts);
         var phone = request.phone().trim();
@@ -134,6 +132,25 @@ public class CustomerOrderService {
                 orderThumbnailHelper.thumbnailsOf(List.of(order)), profileOf(userId));
     }
 
+    @Transactional
+    // The customer confirms their own order early, without waiting for the cancel window to end
+    public OrderDetail confirmOrder(UUID orderId, Long userId){
+        var order = orderRepository.findByIdAndUser_Id(orderId, userId)
+                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
+
+        order.confirm();
+
+        // Only the products of this order leave the cart; anything added during the cancel window stays
+        cartItemRepository.removeOrderedProducts(userId, orderId);
+
+        // The "order placed" email goes out only after this change is saved
+        eventPublisher.publishEvent(new OrderEmailEvent(order.contactEmail(), orderId, OrderStatus.CONFIRMED, order.isGuest()));
+
+        log.info("------ Order confirmed by customer: id={}, userId={} ------", orderId, userId);
+
+        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profileOf(userId));
+    }
+
     // One of the customer's own orders
     @Transactional(readOnly = true)
     public OrderDetail getOrder(Long userId, UUID orderId){
@@ -171,36 +188,14 @@ public class CustomerOrderService {
 
         order.cancelByCustomer();
 
-        var sorted = order.getItems().stream()
-                .sorted(Comparator.comparing(item -> item.getProduct().getId())).toList();
-
-        for (OrderItem item : sorted)
-            inventoryRepository.increaseStock(item.getProduct().getId(), item.getQuantity());
+        orderStockHelper.increaseStock(order.getItems());
 
         log.info("------ Order cancelled by customer: id={}, userId={}, items={} ------",
-                orderId, userId, sorted.size());
+                orderId, userId, order.getItems().size());
 
         return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profileOf(userId));
     }
 
-    @Transactional
-    // The customer confirms their own order early, without waiting for the cancel window to end
-    public OrderDetail confirmOrder(UUID orderId, Long userId){
-        var order = orderRepository.findByIdAndUser_Id(orderId, userId)
-                .orElseThrow(()-> new ApiException(ErrorType.NOT_FOUND, "Couldn't find this order"));
-
-        order.confirm();
-
-        // Only the products of this order leave the cart; anything added during the cancel window stays
-        cartItemRepository.removeOrderedProducts(userId, orderId);
-
-        // The "order placed" email goes out only after this change is saved
-        eventPublisher.publishEvent(new OrderEmailEvent(order.contactEmail(), orderId, OrderStatus.CONFIRMED, order.isGuest()));
-
-        log.info("------ Order confirmed by customer: id={}, userId={} ------", orderId, userId);
-
-        return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profileOf(userId));
-    }
 
     // The customer's profile as a map for OrderDetail; empty if they have no profile
     private Map<Long, Profile> profileOf(Long userId){

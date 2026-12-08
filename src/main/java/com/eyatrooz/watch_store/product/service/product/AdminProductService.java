@@ -3,6 +3,7 @@ package com.eyatrooz.watch_store.product.service.product;
 import com.eyatrooz.watch_store.common.dto.PageResponse;
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.common.util.TextUtils;
 import com.eyatrooz.watch_store.product.dto.product.*;
 import com.eyatrooz.watch_store.product.entity.Inventory;
 import com.eyatrooz.watch_store.product.entity.Product;
@@ -40,7 +41,7 @@ public class AdminProductService {
                 request.movement(),
                 request.color().trim(),
                 request.caseSize(),
-                trimToNull(request.details())
+                TextUtils.trimToNull(request.details())
         );
 
         var savedProduct = productRepository.save(product);
@@ -65,7 +66,7 @@ public class AdminProductService {
         product.setMovement(request.movement());
         product.setColor(request.color().trim());
         product.setCaseSize(request.caseSize());
-        product.setDetails(trimToNull(request.details()));
+        product.setDetails(TextUtils.trimToNull(request.details()));
 
         log.info("------ Product updated: id={} ------", productId);
 
@@ -160,11 +161,6 @@ public class AdminProductService {
 
         return new SignatureResponse(product.getId(), product.isSignature());
 
-    }
-
-    // Missing or blank text is stored as null
-    private static String trimToNull(String text){
-        return (text == null || text.isBlank()) ? null : text.trim();
     }
 
     @Transactional(readOnly = true)

@@ -2,6 +2,7 @@ package com.eyatrooz.watch_store.order.service;
 
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.common.util.TextUtils;
 import com.eyatrooz.watch_store.common.idempotency.IdempotencyKey;
 import com.eyatrooz.watch_store.common.idempotency.IdempotencyKeyRepository;
 import com.eyatrooz.watch_store.order.dto.request.GuestOrderItemRequest;
@@ -9,15 +10,14 @@ import com.eyatrooz.watch_store.order.dto.request.GuestPlaceOrderRequest;
 import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.PlacedOrder;
 import com.eyatrooz.watch_store.order.entity.Order;
-import com.eyatrooz.watch_store.order.entity.OrderItem;
 import com.eyatrooz.watch_store.order.enums.OrderStatus;
 import com.eyatrooz.watch_store.order.event.OrderEmailEvent;
 import com.eyatrooz.watch_store.order.helpers.OrderPlacementHelper;
+import com.eyatrooz.watch_store.order.helpers.OrderStockHelper;
 import com.eyatrooz.watch_store.order.helpers.OrderThumbnailHelper;
 import com.eyatrooz.watch_store.order.helpers.RequestedProduct;
 import com.eyatrooz.watch_store.order.repository.OrderRepository;
 import com.eyatrooz.watch_store.product.entity.Product;
-import com.eyatrooz.watch_store.product.repository.InventoryRepository;
 import com.eyatrooz.watch_store.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +28,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -43,9 +42,9 @@ public class GuestOrderService {
 
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
-    private final InventoryRepository inventoryRepository;
     private final OrderThumbnailHelper orderThumbnailHelper;
     private final OrderPlacementHelper orderPlacementHelper;
+    private final OrderStockHelper orderStockHelper;
     private final ApplicationEventPublisher eventPublisher;
 
     @Value("${app.order.cancel-window-seconds}")
@@ -80,7 +79,7 @@ public class GuestOrderService {
                 .toList();
 
         orderPlacementHelper.rejectHiddenProducts(requestedProducts);
-        orderPlacementHelper.decreaseStock(requestedProducts);
+        orderStockHelper.decreaseStock(requestedProducts);
 
         var total = orderPlacementHelper.total(requestedProducts);
         var address = request.address();
@@ -90,8 +89,8 @@ public class GuestOrderService {
                 .guestEmail(request.email())
                 .deliveryCity(address.city().trim())
                 .deliveryStreet(address.street().trim())
-                .deliveryBuildingNumber(orderPlacementHelper.trimToNull(address.buildingNumber()))
-                .deliveryNotes(orderPlacementHelper.trimToNull(address.notes()))
+                .deliveryBuildingNumber(TextUtils.trimToNull(address.buildingNumber()))
+                .deliveryNotes(TextUtils.trimToNull(address.notes()))
                 .phone(request.phone().trim())
                 .total(total)
                 .build();
@@ -141,14 +140,9 @@ public class GuestOrderService {
         // A guest's cancel is saved as CUSTOMER: the only two values are CUSTOMER and OWNER
         order.cancelByCustomer();
 
-        var sorted = order.getItems().stream()
-                .sorted(Comparator.comparing(item -> item.getProduct().getId()))
-                .toList();
+        orderStockHelper.increaseStock(order.getItems());
 
-        for (OrderItem item : sorted)
-            inventoryRepository.increaseStock(item.getProduct().getId(), item.getQuantity());
-
-        log.info("------ Order cancelled by guest: id={}, items={} ------", orderId, sorted.size());
+        log.info("------ Order cancelled by guest: id={}, items={} ------", orderId, order.getItems().size());
 
         return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), Map.of());
     }

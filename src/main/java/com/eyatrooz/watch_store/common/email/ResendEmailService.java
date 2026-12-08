@@ -47,6 +47,7 @@ public class ResendEmailService implements EmailService {
                 HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
         factory.setReadTimeout(Duration.ofSeconds(10));
 
+        // RESEND API CALL
         this.client = RestClient.builder()
                 .baseUrl("https://api.resend.com")
                 .requestFactory(factory)

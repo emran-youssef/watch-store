@@ -8,14 +8,13 @@ import com.eyatrooz.watch_store.order.dto.response.AdminOrderCounts;
 import com.eyatrooz.watch_store.order.dto.response.OrderDetail;
 import com.eyatrooz.watch_store.order.dto.response.AdminOrderSummary;
 import com.eyatrooz.watch_store.order.entity.Order;
-import com.eyatrooz.watch_store.order.entity.OrderItem;
 import com.eyatrooz.watch_store.order.enums.CancelledBy;
 import com.eyatrooz.watch_store.order.enums.OrderStatus;
 import com.eyatrooz.watch_store.order.event.OrderEmailEvent;
+import com.eyatrooz.watch_store.order.helpers.OrderStockHelper;
 import com.eyatrooz.watch_store.order.helpers.OrderThumbnailHelper;
 import com.eyatrooz.watch_store.order.repository.OrderRepository;
 import com.eyatrooz.watch_store.product.helpers.PageRequests;
-import com.eyatrooz.watch_store.product.repository.InventoryRepository;
 import com.eyatrooz.watch_store.user.entity.Profile;
 import com.eyatrooz.watch_store.user.entity.User;
 import com.eyatrooz.watch_store.user.repository.ProfileRepository;
@@ -26,7 +25,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -40,7 +38,7 @@ import java.util.stream.Collectors;
 public class AdminOrderService {
 
     private final OrderRepository orderRepository;
-    private final InventoryRepository inventoryRepository;
+    private final OrderStockHelper orderStockHelper;
     private final OrderThumbnailHelper orderThumbnailHelper;
     private final ApplicationEventPublisher eventPublisher;
     private final ProfileRepository profileRepository;
@@ -78,7 +76,8 @@ public class AdminOrderService {
 
         var text = searchText == null ? "" : searchText.trim();
         if (text.isEmpty()) {
-            throw new ApiException(ErrorType.VALIDATION_FAILED, "Please enter a phone number or brand to search for");
+            throw new ApiException(
+                    ErrorType.VALIDATION_FAILED, "Please enter a phone number or brand to search for");
         }
 
         var orders = orderRepository.search(text, status, PageRequests.of(page, size, Sort.unsorted()));
@@ -122,17 +121,12 @@ public class AdminOrderService {
         // Saved to the database when the transaction ends
         order.cancelByOwner();
 
-        var sorted = order.getItems().stream()
-                .sorted(Comparator.comparing(item -> item.getProduct().getId()))
-                .toList();
-
-        for (OrderItem item : sorted)
-            inventoryRepository.increaseStock(item.getProduct().getId(), item.getQuantity());
+        orderStockHelper.increaseStock(order.getItems());
 
         // The customer or guest gets a "cancelled" email only after this change is saved
         eventPublisher.publishEvent(new OrderEmailEvent(order.contactEmail(), orderId, OrderStatus.CANCELLED, order.isGuest()));
 
-        log.info("------ Order cancelled by owner: id={}, items={} ------", orderId, sorted.size());
+        log.info("------ Order cancelled by owner: id={}, items={} ------", orderId, order.getItems().size());
 
         return OrderDetail.from(order, orderThumbnailHelper.thumbnailsOf(List.of(order)), profilesOf(List.of(order)));
     }

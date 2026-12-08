@@ -2,6 +2,7 @@ package com.eyatrooz.watch_store.user.service.address;
 
 import com.eyatrooz.watch_store.common.error.ErrorType;
 import com.eyatrooz.watch_store.common.error.exception.ApiException;
+import com.eyatrooz.watch_store.common.util.TextUtils;
 import com.eyatrooz.watch_store.user.dto.address.AddressRequest;
 import com.eyatrooz.watch_store.user.dto.address.AddressResponse;
 import com.eyatrooz.watch_store.user.dto.address.UpdateAddressRequest;
@@ -32,8 +33,8 @@ public class AddressService {
                 user,
                 request.city().trim(),
                 request.street().trim(),
-                trimToNull(request.buildingNumber()),
-                trimToNull(request.notes()));
+                TextUtils.trimToNull(request.buildingNumber()),
+                TextUtils.trimToNull(request.notes()));
 
         var savedAddress = addressRepository.save(address);
         log.info("------ Address created: id={}, userId={} ------", savedAddress.getId(), userId);
@@ -70,8 +71,8 @@ public class AddressService {
 
         if (request.city() != null) address.setCity(request.city().trim());
         if (request.street() != null) address.setStreet(request.street().trim());
-        if (request.buildingNumber() != null) address.setBuildingNumber(trimToNull(request.buildingNumber()));
-        if (request.notes() != null) address.setNotes(trimToNull(request.notes()));
+        if (request.buildingNumber() != null) address.setBuildingNumber(TextUtils.trimToNull(request.buildingNumber()));
+        if (request.notes() != null) address.setNotes(TextUtils.trimToNull(request.notes()));
 
         log.info("------ Address updated: id={}, userId={} ------", addressId, userId);
 
@@ -89,12 +90,5 @@ public class AddressService {
     }
 
 
-    // Optional fields: blank is stored as null, never as an empty string
-    private static String trimToNull(String value){
-        if (value == null || value.isBlank())
-            return null;
-
-        return value.trim();
-    }
 
 }

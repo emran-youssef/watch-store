@@ -69,34 +69,35 @@ public class Product {
 	@Column(length = 1000)
 	private String details;
 
-	// Watches sold; goes up when an order is confirmed, never goes down
-	@Column(name = "sold_count", nullable = false)
-	private int soldCount;
-
-    @Column(name = "signature", nullable = false)
-    private boolean signature = false;
-
-	private Product(
+    private Product(
             String name, String brand,
             BigDecimal price, Gender gender,
             Movement movement, String color, BigDecimal caseSize, String details)
     {
-		this.name = name;
-		this.brand = brand;
-		this.price = price;
+        this.name = name;
+        this.brand = brand;
+        this.price = price;
         this.gender = gender;
-		this.movement = movement;
-		this.color = color;
-		this.caseSize = caseSize;
-		this.details = details;
-	}
+        this.movement = movement;
+        this.color = color;
+        this.caseSize = caseSize;
+        this.details = details;
+    }
 
-	public static Product create(
+    public static Product create(
             String name, String brand,
             BigDecimal price,Gender gender,
             Movement movement, String color, BigDecimal caseSize, String details) {
-		return new Product(name, brand, price, gender, movement, color, caseSize, details);
-	}
+        return new Product(name, brand, price, gender, movement, color, caseSize, details);
+    }
+
+	// Watches sold; goes up when an order is confirmed, never goes down
+	@Column(name = "sold_count", nullable = false)
+	private int soldCount;
+
+
+    @Column(name = "signature", nullable = false)
+    private boolean signature = false;
 
 	// Adds the sold quantity of a confirmed order
 	public void addSold(int quantity) {
